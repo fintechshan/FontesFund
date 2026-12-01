@@ -7,10 +7,10 @@
   "replaces_official_v9": false,
   "emits_live_alerts": false,
   "live_orders": false,
-  "as_of": "2026-11-27",
-  "generated_at": "2026-11-28T06:39:49Z",
+  "as_of": "2026-11-30",
+  "generated_at": "2026-12-01T11:22:15Z",
   "start_date": "1999-01-04",
-  "end_date": "2026-11-27",
+  "end_date": "2026-11-30",
   "confirm_sessions": 2,
   "cost_bps": 4.0,
   "w_qqq": 0.7,
@@ -19,7 +19,7 @@
   "rule_zh": "影子 / 实验：锁定 v9 布尔信号（Vegas 隧道 ∧ 扩窗 Q80）须连续两个收盘同向后，确认状态才翻转。进场和出场都适用。收盘确认，次日持仓（confirmed.shift(1)）。70% QQQ + 30% QLD，空仓为 BIL。没有额外价格带，也没有当日波动例外。不是官方卡，不发实盘提醒。",
   "rule_en": "Shadow / experiment: the locked v9 boolean (Vegas tunnel AND expanding Q80) must print the new state on two consecutive closes before the confirmed state flips. Entry and exit both use that rule. Close confirm, next-session position (confirmed.shift(1)). 70% QQQ + 30% QLD, otherwise BIL. No price band and no same-day volatility exception. Not the official card and not a live alert.",
   "return_model": {
-    "cash_days_observed": 2401,
+    "cash_days_observed": 2402,
     "market_qld_used_for_gaps": true,
     "market_vs_implied_qld_median_abs": 1.695837068237116e-07,
     "official_long_day_rebuild_max_abs": 6.938893903907228e-18
@@ -42,31 +42,31 @@
     ],
     "full_sample": {
       "official": {
-        "CAGR": 0.146924,
+        "CAGR": 0.146877,
         "CAGR_pct": 14.69,
         "MaxDD": -0.278079,
         "MaxDD_pct": -27.81,
         "MaxDD_Date": "2005-10-28",
-        "Sharpe": 0.8289,
-        "Calmar": 0.5284,
+        "Sharpe": 0.8288,
+        "Calmar": 0.5282,
         "Vol_pct": 18.68,
         "start": "1999-01-04",
-        "end": "2026-11-27",
-        "n_days": 7019,
+        "end": "2026-11-30",
+        "n_days": 7020,
         "final_nav": 45.7901
       },
       "shadow": {
-        "CAGR": 0.142783,
-        "CAGR_pct": 14.28,
+        "CAGR": 0.142738,
+        "CAGR_pct": 14.27,
         "MaxDD": -0.282375,
         "MaxDD_pct": -28.24,
         "MaxDD_Date": "2010-09-07",
         "Sharpe": 0.8043,
-        "Calmar": 0.5057,
-        "Vol_pct": 18.84,
+        "Calmar": 0.5055,
+        "Vol_pct": 18.83,
         "start": "1999-01-04",
-        "end": "2026-11-27",
-        "n_days": 7019,
+        "end": "2026-11-30",
+        "n_days": 7020,
         "final_nav": 41.3957
       }
     },
@@ -132,13 +132,13 @@
       "2026-11_from_2026-10-30_to_as_of": {
         "official": {
           "start": "2026-10-30",
-          "end": "2026-11-27",
+          "end": "2026-11-30",
           "return": 0.0026407034804849516,
           "return_pct": 0.2641
         },
         "shadow": {
           "start": "2026-10-30",
-          "end": "2026-11-27",
+          "end": "2026-11-30",
           "return": -0.01544804192920668,
           "return_pct": -1.5448
         }
