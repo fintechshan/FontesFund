@@ -8,7 +8,7 @@
   "emits_live_alerts": false,
   "live_orders": false,
   "as_of": "2026-12-04",
-  "generated_at": "2026-12-05T03:59:04Z",
+  "generated_at": "2026-12-05T08:39:42Z",
   "start_date": "1999-01-04",
   "end_date": "2026-12-04",
   "confirm_sessions": 2,
@@ -21,7 +21,7 @@
   "return_model": {
     "cash_days_observed": 2406,
     "market_qld_used_for_gaps": true,
-    "market_vs_implied_qld_median_abs": 1.6945352524768906e-07,
+    "market_vs_implied_qld_median_abs": 1.5990847639264782e-07,
     "official_long_day_rebuild_max_abs": 6.938893903907228e-18
   },
   "paper_comparison": {
@@ -77,7 +77,7 @@
           "rounded_pct": -5.8
         },
         "shadow": {
-          "exact_pct": -3.180978833430148,
+          "exact_pct": -3.18097552232649,
           "rounded_pct": -3.18
         }
       },
@@ -87,7 +87,7 @@
           "rounded_pct": -5.72
         },
         "shadow": {
-          "exact_pct": -2.8863663661054972,
+          "exact_pct": -2.886363047531426,
           "rounded_pct": -2.89
         }
       },
@@ -101,7 +101,7 @@
         "shadow": {
           "start": "2026-01-30",
           "end": "2026-03-31",
-          "return": -0.059755304963745814,
+          "return": -0.05975524067830462,
           "return_pct": -5.9755
         }
       },
@@ -111,7 +111,7 @@
           "rounded_pct": -4.39
         },
         "shadow": {
-          "exact_pct": -4.932459322144755,
+          "exact_pct": -4.932459341773676,
           "rounded_pct": -4.93
         }
       },
@@ -125,7 +125,7 @@
         "shadow": {
           "start": "2026-10-30",
           "end": "2026-11-25",
-          "return": -0.015770229577060424,
+          "return": -0.01577023005797662,
           "return_pct": -1.577
         }
       },
@@ -139,7 +139,7 @@
         "shadow": {
           "start": "2026-10-30",
           "end": "2026-12-04",
-          "return": -0.017892404448430876,
+          "return": -0.01789240471923148,
           "return_pct": -1.7892
         }
       }
