@@ -7,10 +7,10 @@
   "replaces_official_v9": false,
   "emits_live_alerts": false,
   "live_orders": false,
-  "as_of": "2026-12-03",
-  "generated_at": "2026-12-04T11:22:27Z",
+  "as_of": "2026-12-04",
+  "generated_at": "2026-12-05T03:59:04Z",
   "start_date": "1999-01-04",
-  "end_date": "2026-12-03",
+  "end_date": "2026-12-04",
   "confirm_sessions": 2,
   "cost_bps": 4.0,
   "w_qqq": 0.7,
@@ -19,9 +19,9 @@
   "rule_zh": "影子 / 实验：锁定 v9 布尔信号（Vegas 隧道 ∧ 扩窗 Q80）须连续两个收盘同向后，确认状态才翻转。进场和出场都适用。收盘确认，次日持仓（confirmed.shift(1)）。70% QQQ + 30% QLD，空仓为 BIL。没有额外价格带，也没有当日波动例外。不是官方卡，不发实盘提醒。",
   "rule_en": "Shadow / experiment: the locked v9 boolean (Vegas tunnel AND expanding Q80) must print the new state on two consecutive closes before the confirmed state flips. Entry and exit both use that rule. Close confirm, next-session position (confirmed.shift(1)). 70% QQQ + 30% QLD, otherwise BIL. No price band and no same-day volatility exception. Not the official card and not a live alert.",
   "return_model": {
-    "cash_days_observed": 2405,
+    "cash_days_observed": 2406,
     "market_qld_used_for_gaps": true,
-    "market_vs_implied_qld_median_abs": 1.6439769837551382e-07,
+    "market_vs_implied_qld_median_abs": 1.6945352524768906e-07,
     "official_long_day_rebuild_max_abs": 6.938893903907228e-18
   },
   "paper_comparison": {
@@ -42,7 +42,7 @@
     ],
     "full_sample": {
       "official": {
-        "CAGR": 0.146715,
+        "CAGR": 0.146714,
         "CAGR_pct": 14.67,
         "MaxDD": -0.278079,
         "MaxDD_pct": -27.81,
@@ -51,23 +51,23 @@
         "Calmar": 0.5276,
         "Vol_pct": 18.67,
         "start": "1999-01-04",
-        "end": "2026-12-03",
-        "n_days": 7023,
-        "final_nav": 45.6614
+        "end": "2026-12-04",
+        "n_days": 7024,
+        "final_nav": 45.6764
       },
       "shadow": {
-        "CAGR": 0.142578,
+        "CAGR": 0.142577,
         "CAGR_pct": 14.26,
         "MaxDD": -0.282375,
         "MaxDD_pct": -28.24,
         "MaxDD_Date": "2010-09-07",
-        "Sharpe": 0.8035,
+        "Sharpe": 0.8036,
         "Calmar": 0.5049,
         "Vol_pct": 18.83,
         "start": "1999-01-04",
-        "end": "2026-12-03",
-        "n_days": 7023,
-        "final_nav": 41.2794
+        "end": "2026-12-04",
+        "n_days": 7024,
+        "final_nav": 41.293
       }
     },
     "windows": {
@@ -77,7 +77,7 @@
           "rounded_pct": -5.8
         },
         "shadow": {
-          "exact_pct": -3.1809821837440966,
+          "exact_pct": -3.180978833430148,
           "rounded_pct": -3.18
         }
       },
@@ -87,7 +87,7 @@
           "rounded_pct": -5.72
         },
         "shadow": {
-          "exact_pct": -2.886366407592167,
+          "exact_pct": -2.8863663661054972,
           "rounded_pct": -2.89
         }
       },
@@ -101,7 +101,7 @@
         "shadow": {
           "start": "2026-01-30",
           "end": "2026-03-31",
-          "return": -0.05975533790153176,
+          "return": -0.059755304963745814,
           "return_pct": -5.9755
         }
       },
@@ -111,7 +111,7 @@
           "rounded_pct": -4.39
         },
         "shadow": {
-          "exact_pct": -4.932459335403571,
+          "exact_pct": -4.932459322144755,
           "rounded_pct": -4.93
         }
       },
@@ -125,22 +125,22 @@
         "shadow": {
           "start": "2026-10-30",
           "end": "2026-11-25",
-          "return": -0.015770229611288822,
+          "return": -0.015770229577060424,
           "return_pct": -1.577
         }
       },
       "2026-11_from_2026-10-30_to_as_of": {
         "official": {
           "start": "2026-10-30",
-          "end": "2026-12-03",
-          "return": -0.0001766952675944511,
-          "return_pct": -0.0177
+          "end": "2026-12-04",
+          "return": 0.00015142499647424756,
+          "return_pct": 0.0151
         },
         "shadow": {
           "start": "2026-10-30",
-          "end": "2026-12-03",
-          "return": -0.01821460652586382,
-          "return_pct": -1.8215
+          "end": "2026-12-04",
+          "return": -0.017892404448430876,
+          "return_pct": -1.7892
         }
       }
     }
