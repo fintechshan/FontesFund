@@ -4,18 +4,18 @@
   "regime": "reflation",
   "vix_band": "20-28",
   "vix_band_name": "偏高",
-  "vix": 21.8,
-  "cpi_yoy": 4.08,
+  "vix": 20.7,
+  "cpi_yoy": 3.73,
   "gdp": 4.3,
-  "spy_momentum": 0.0716,
-  "price_asof": "2026-12-09",
-  "checked_at": "2026-12-10 10:58 UTC",
+  "spy_momentum": 0.0411,
+  "price_asof": "2026-12-10",
+  "checked_at": "2026-12-11 11:52 UTC",
   "risk_flags": {
-    "as_of": "2026-12-09",
-    "signal_date": "2026-12-08",
+    "as_of": "2026-12-10",
+    "signal_date": "2026-12-09",
     "status": {
       "A_vol": "on",
-      "B_crowd": "on",
+      "B_crowd": "off",
       "C_put": "off",
       "D_capex": "skipped",
       "E_credit": "skipped",
@@ -30,9 +30,9 @@
       "F_conc": "holdings"
     },
     "detail": {
-      "A_vol": "SOXX RV20 88.6% vs Q80 36.5%；VXN 30.50 vs Q80 27.33",
-      "B_crowd": "5日 -9.6% · 10日 -6.6% · 振幅/收盘 0.23 vs 中位数 0.07（高低价）· 连跌 3 日",
-      "C_put": "VIX 21.83 vs 5日前 19.26 · SOXX 130.95 vs SMA50 158.51 · 10日 -6.6% · 卖Put清单提示，不下单",
+      "A_vol": "SOXX RV20 89.7% vs Q80 36.6%；VXN 28.87 vs Q80 27.33",
+      "B_crowd": "5日 -4.0% · 10日 5.4% · 振幅/收盘 0.22 vs 中位数 0.07（高低价）· 连跌 0 日",
+      "C_put": "VIX 20.73 vs 5日前 18.38 · SOXX 135.55 vs SMA50 157.44 · 10日 5.4% · 卖Put清单提示，不下单",
       "D_capex": "没有可用的 OFFICIAL 行。EXAMPLE 已忽略。",
       "E_credit": "尚未下载 FRED BAMLH0A0HYM2。刷新 scripts/refresh_risk_flags.py 后更新。下载失败则保留上一份。",
       "F_conc": "Mag7 33.2% of SPY · as of 2026-10-29 · ON≥32% OFF≤29% · 含 GOOG+GOOGL · 最新公布持仓"
@@ -46,7 +46,7 @@
       "F_conc": "只看 SPY 里的 Mag7 权重：AAPL、MSFT、AMZN、NVDA、META、TSLA，以及 Alphabet 的 GOOGL+GOOG。合计≥32% 则 ON；保持 ON，直到≤29%。用最新已公布的 SPY 持仓。成分不全则跳过。"
     },
     "A_vol": true,
-    "B_crowd": true,
+    "B_crowd": false,
     "C_put": false,
     "D_capex": false,
     "E_credit": false,
