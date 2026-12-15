@@ -2,9 +2,9 @@
   "strategy_id": "qqq_vegas_rv20_q80",
   "backtest_tag": "v9_rv20_q80",
   "signal_name": "Vegas Tunnel ∧ RV20≤expanding Q80 (v5)",
-  "as_of": "2026-12-11",
-  "signal_date": "2026-12-11",
-  "exec_date": "2026-12-11",
+  "as_of": "2026-12-15",
+  "signal_date": "2026-12-15",
+  "exec_date": "2026-12-15",
   "state": "CASH",
   "weights": {
     "QQQ": 0.0,
@@ -19,14 +19,14 @@
   "current_pos": 0,
   "vegas": 0,
   "rv_ok": 0,
-  "rv20": 0.419661,
-  "rv20_q80": 0.313585,
-  "mom189": 0.087304,
-  "qqq_close": 37.4113,
-  "sma150": 41.1348,
-  "vegas_low": 39.722,
+  "rv20": 0.41157,
+  "rv20_q80": 0.313646,
+  "mom189": 0.060663,
+  "qqq_close": 37.0841,
+  "sma150": 41.0786,
+  "vegas_low": 39.6582,
   "next_action": "HOLD",
-  "reason": "Mom189=OK (0.0873); Close>SMA150=OFF; Close>=VegasLow=OFF; RV20<=Q80=OFF (rv20=0.4197, q80=0.3136) → CASH",
+  "reason": "Mom189=OK (0.0607); Close>SMA150=OFF; Close>=VegasLow=OFF; RV20<=Q80=OFF (rv20=0.4116, q80=0.3136) → CASH",
   "last_rebalance": {
     "date": "2026-11-02",
     "action": "EXIT",
@@ -36,32 +36,32 @@
   "filter_version": "v5_rv20_q80",
   "metrics": {
     "full": {
-      "cagr": 0.146653,
+      "cagr": 0.146599,
       "max_dd": -0.278079,
-      "sharpe": 0.828,
-      "cagr_pct": 14.67,
+      "sharpe": 0.8279,
+      "cagr_pct": 14.66,
       "max_dd_pct": -27.81,
       "max_dd_date": "2005-10-28",
-      "calmar": 0.5274,
+      "calmar": 0.5272,
       "start": "1999-01-05",
-      "end": "2026-12-11"
+      "end": "2026-12-15"
     },
     "oos": {
-      "cagr": 0.173868,
+      "cagr": 0.173559,
       "max_dd": -0.174044,
-      "sharpe": 0.9093,
-      "cagr_pct": 17.39,
+      "sharpe": 0.9088,
+      "cagr_pct": 17.36,
       "max_dd_pct": -17.4,
       "max_dd_date": "2024-09-09",
-      "calmar": 0.999,
+      "calmar": 0.9972,
       "start": "2021-01-04",
-      "end": "2026-12-11"
+      "end": "2026-12-15"
     },
     "p2010_2026": {
-      "cagr_pct": 17.22,
+      "cagr_pct": 17.2,
       "max_dd_pct": -25.82,
-      "sharpe": 0.9338,
-      "calmar": 0.6668
+      "sharpe": 0.9336,
+      "calmar": 0.6664
     }
   },
   "disclaimer": "Backtest only. Not investment advice. Not live trading."
