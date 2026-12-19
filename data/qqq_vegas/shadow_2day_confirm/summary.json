@@ -7,10 +7,10 @@
   "replaces_official_v9": false,
   "emits_live_alerts": false,
   "live_orders": false,
-  "as_of": "2026-12-17",
-  "generated_at": "2026-12-19T01:47:45Z",
+  "as_of": "2026-12-18",
+  "generated_at": "2026-12-19T05:52:03Z",
   "start_date": "1999-01-04",
-  "end_date": "2026-12-17",
+  "end_date": "2026-12-18",
   "confirm_sessions": 2,
   "cost_bps": 4.0,
   "w_qqq": 0.7,
@@ -19,9 +19,9 @@
   "rule_zh": "影子 / 实验：锁定 v9 布尔信号（Vegas 隧道 ∧ 扩窗 Q80）须连续两个收盘同向后，确认状态才翻转。进场和出场都适用。收盘确认，次日持仓（confirmed.shift(1)）。70% QQQ + 30% QLD，空仓为 BIL。没有额外价格带，也没有当日波动例外。不是官方卡，不发实盘提醒。",
   "rule_en": "Shadow / experiment: the locked v9 boolean (Vegas tunnel AND expanding Q80) must print the new state on two consecutive closes before the confirmed state flips. Entry and exit both use that rule. Close confirm, next-session position (confirmed.shift(1)). 70% QQQ + 30% QLD, otherwise BIL. No price band and no same-day volatility exception. Not the official card and not a live alert.",
   "return_model": {
-    "cash_days_observed": 2415,
+    "cash_days_observed": 2416,
     "market_qld_used_for_gaps": true,
-    "market_vs_implied_qld_median_abs": 1.661508486239683e-07,
+    "market_vs_implied_qld_median_abs": 1.6485086655818049e-07,
     "official_long_day_rebuild_max_abs": 6.938893903907228e-18
   },
   "paper_comparison": {
@@ -42,7 +42,7 @@
     ],
     "full_sample": {
       "official": {
-        "CAGR": 0.146557,
+        "CAGR": 0.146555,
         "CAGR_pct": 14.66,
         "MaxDD": -0.278079,
         "MaxDD_pct": -27.81,
@@ -51,12 +51,12 @@
         "Calmar": 0.527,
         "Vol_pct": 18.66,
         "start": "1999-01-04",
-        "end": "2026-12-17",
-        "n_days": 7033,
-        "final_nav": 45.7251
+        "end": "2026-12-18",
+        "n_days": 7034,
+        "final_nav": 45.7401
       },
       "shadow": {
-        "CAGR": 0.142426,
+        "CAGR": 0.142425,
         "CAGR_pct": 14.24,
         "MaxDD": -0.282375,
         "MaxDD_pct": -28.24,
@@ -65,9 +65,9 @@
         "Calmar": 0.5044,
         "Vol_pct": 18.82,
         "start": "1999-01-04",
-        "end": "2026-12-17",
-        "n_days": 7033,
-        "final_nav": 41.337
+        "end": "2026-12-18",
+        "n_days": 7034,
+        "final_nav": 41.3506
       }
     },
     "windows": {
@@ -77,7 +77,7 @@
           "rounded_pct": -5.8
         },
         "shadow": {
-          "exact_pct": -3.1809755678215867,
+          "exact_pct": -3.180982233100904,
           "rounded_pct": -3.18
         }
       },
@@ -87,7 +87,7 @@
           "rounded_pct": -5.72
         },
         "shadow": {
-          "exact_pct": -2.8863630547734886,
+          "exact_pct": -2.8863662845123206,
           "rounded_pct": -2.89
         }
       },
@@ -101,7 +101,7 @@
         "shadow": {
           "start": "2026-01-30",
           "end": "2026-03-31",
-          "return": -0.059755241190241004,
+          "return": -0.05975533718920667,
           "return_pct": -5.9755
         }
       },
@@ -111,7 +111,7 @@
           "rounded_pct": -4.39
         },
         "shadow": {
-          "exact_pct": -4.93245937981971,
+          "exact_pct": -4.932459332543604,
           "rounded_pct": -4.93
         }
       },
@@ -125,22 +125,22 @@
         "shadow": {
           "start": "2026-10-30",
           "end": "2026-11-25",
-          "return": -0.015770229623211618,
+          "return": -0.01577022944652684,
           "return_pct": -1.577
         }
       },
       "2026-11_from_2026-10-30_to_as_of": {
         "official": {
           "start": "2026-10-30",
-          "end": "2026-12-17",
-          "return": 0.0012189818414025666,
-          "return_pct": 0.1219
+          "end": "2026-12-18",
+          "return": 0.0015470935658499219,
+          "return_pct": 0.1547
         },
         "shadow": {
           "start": "2026-10-30",
-          "end": "2026-12-17",
-          "return": -0.01684410616201293,
-          "return_pct": -1.6844
+          "end": "2026-12-18",
+          "return": -0.0165219159198583,
+          "return_pct": -1.6522
         }
       }
     }
