@@ -2,9 +2,9 @@
   "strategy_id": "qqq_vegas_rv20_q80",
   "backtest_tag": "v9_rv20_q80",
   "signal_name": "Vegas Tunnel ∧ RV20≤expanding Q80 (v5)",
-  "as_of": "2026-12-16",
-  "signal_date": "2026-12-16",
-  "exec_date": "2026-12-16",
+  "as_of": "2026-12-17",
+  "signal_date": "2026-12-17",
+  "exec_date": "2026-12-17",
   "state": "CASH",
   "weights": {
     "QQQ": 0.0,
@@ -19,14 +19,14 @@
   "current_pos": 0,
   "vegas": 0,
   "rv_ok": 0,
-  "rv20": 0.417741,
-  "rv20_q80": 0.313704,
-  "mom189": 0.096963,
-  "qqq_close": 37.8186,
-  "sma150": 41.0542,
-  "vegas_low": 39.6365,
+  "rv20": 0.446875,
+  "rv20_q80": 0.313764,
+  "mom189": 0.14944,
+  "qqq_close": 39.5026,
+  "sma150": 41.0391,
+  "vegas_low": 39.635,
   "next_action": "HOLD",
-  "reason": "Mom189=OK (0.0970); Close>SMA150=OFF; Close>=VegasLow=OFF; RV20<=Q80=OFF (rv20=0.4177, q80=0.3137) → CASH",
+  "reason": "Mom189=OK (0.1494); Close>SMA150=OFF; Close>=VegasLow=OFF; RV20<=Q80=OFF (rv20=0.4469, q80=0.3138) → CASH",
   "last_rebalance": {
     "date": "2026-11-02",
     "action": "EXIT",
@@ -36,7 +36,7 @@
   "filter_version": "v5_rv20_q80",
   "metrics": {
     "full": {
-      "cagr": 0.146588,
+      "cagr": 0.146573,
       "max_dd": -0.278079,
       "sharpe": 0.8279,
       "cagr_pct": 14.66,
@@ -44,24 +44,24 @@
       "max_dd_date": "2005-10-28",
       "calmar": 0.5271,
       "start": "1999-01-05",
-      "end": "2026-12-16"
+      "end": "2026-12-17"
     },
     "oos": {
-      "cagr": 0.173494,
+      "cagr": 0.173408,
       "max_dd": -0.174044,
-      "sharpe": 0.9086,
-      "cagr_pct": 17.35,
+      "sharpe": 0.9083,
+      "cagr_pct": 17.34,
       "max_dd_pct": -17.4,
       "max_dd_date": "2024-09-09",
-      "calmar": 0.9968,
+      "calmar": 0.9963,
       "start": "2021-01-04",
-      "end": "2026-12-16"
+      "end": "2026-12-17"
     },
     "p2010_2026": {
       "cagr_pct": 17.2,
       "max_dd_pct": -25.82,
-      "sharpe": 0.9335,
-      "calmar": 0.6663
+      "sharpe": 0.9334,
+      "calmar": 0.6662
     }
   },
   "disclaimer": "Backtest only. Not investment advice. Not live trading."

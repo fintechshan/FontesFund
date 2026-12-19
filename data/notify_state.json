@@ -4,19 +4,19 @@
   "regime": "reflation",
   "vix_band": "20-28",
   "vix_band_name": "偏高",
-  "vix": 25.4,
+  "vix": 20.4,
   "cpi_yoy": 3.73,
   "gdp": 4.3,
-  "spy_momentum": 0.0337,
-  "price_asof": "2026-12-16",
-  "checked_at": "2026-12-17 02:56 UTC",
+  "spy_momentum": 0.0707,
+  "price_asof": "2026-12-17",
+  "checked_at": "2026-12-19 01:47 UTC",
   "risk_flags": {
-    "as_of": "2026-12-16",
-    "signal_date": "2026-12-15",
+    "as_of": "2026-12-17",
+    "signal_date": "2026-12-16",
     "status": {
       "A_vol": "on",
       "B_crowd": "off",
-      "C_put": "on",
+      "C_put": "off",
       "D_capex": "skipped",
       "E_credit": "skipped",
       "F_conc": "on"
@@ -30,9 +30,9 @@
       "F_conc": "holdings"
     },
     "detail": {
-      "A_vol": "SOXX RV20 87.6% vs Q80 36.6%；VXN 32.04 vs Q80 27.34",
-      "B_crowd": "5日 -1.8% · 10日 -11.2% · 振幅/收盘 0.15 vs 中位数 0.07（高低价）· 连跌 2 日",
-      "C_put": "VIX 25.40 vs 5日前 21.83 · SOXX 128.40 vs SMA50 152.13 · 10日 -11.2% · 卖Put清单提示，不下单",
+      "A_vol": "SOXX RV20 90.9% vs Q80 36.6%；VXN 30.50 vs Q80 27.34",
+      "B_crowd": "5日 1.1% · 10日 -2.9% · 振幅/收盘 0.15 vs 中位数 0.07（高低价）· 连跌 0 日",
+      "C_put": "VIX 23.77 vs 5日前 20.73 · SOXX 136.84 vs SMA50 150.94 · 10日 -2.9% · 卖Put清单提示，不下单",
       "D_capex": "没有可用的 OFFICIAL 行。EXAMPLE 已忽略。",
       "E_credit": "尚未下载 FRED BAMLH0A0HYM2。刷新 scripts/refresh_risk_flags.py 后更新。下载失败则保留上一份。",
       "F_conc": "Mag7 33.2% of SPY · as of 2026-10-29 · ON≥32% OFF≤29% · 含 GOOG+GOOGL · 最新公布持仓"
@@ -47,7 +47,7 @@
     },
     "A_vol": true,
     "B_crowd": false,
-    "C_put": true,
+    "C_put": false,
     "D_capex": false,
     "E_credit": false,
     "F_conc": true,
