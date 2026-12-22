@@ -4,8 +4,8 @@
   "name_zh": "Vegas∧RV20≤扩窗Q80 1.3x（70% QQQ + 30% QLD，空仓现金）",
   "version": "v9_rv20_q80",
   "filter_version": "v5_rv20_q80",
-  "asof": "2026-12-18",
-  "generated_at": "2026-12-19T05:52:03Z",
+  "asof": "2026-12-21",
+  "generated_at": "2026-12-22T03:37:46Z",
   "replaces": "qqq_vegas_1_3x",
   "rules": {
     "zh": [
@@ -35,40 +35,40 @@
   "current_pos": 0,
   "vegas": 0,
   "rv_ok": 0,
-  "rv20": 0.440232,
-  "rv20_q80": 0.313806,
+  "rv20": 0.378263,
+  "rv20_q80": 0.313861,
   "current_weights": {
     "QQQ": 0.0,
     "QLD": 0.0,
     "BIL": 1.0
   },
-  "last_signal_date": "2026-12-18",
+  "last_signal_date": "2026-12-21",
   "last_rebalance_date": "2026-11-02",
   "last_rebalance_action": "EXIT",
   "metrics": {
     "full": {
-      "CAGR_pct": 14.66,
+      "CAGR_pct": 14.65,
       "MaxDD_pct": -27.81,
       "MaxDD_Date": "2005-10-28",
-      "Sharpe": 0.8279,
-      "Calmar": 0.5271,
+      "Sharpe": 0.8278,
+      "Calmar": 0.5269,
       "start": "1999-01-05",
-      "end": "2026-12-18"
+      "end": "2026-12-21"
     },
     "oos": {
-      "CAGR_pct": 17.34,
+      "CAGR_pct": 17.31,
       "MaxDD_pct": -17.4,
       "MaxDD_Date": "2024-09-09",
-      "Sharpe": 0.9083,
-      "Calmar": 0.9962,
+      "Sharpe": 0.9081,
+      "Calmar": 0.9949,
       "start": "2021-01-04",
-      "end": "2026-12-18"
+      "end": "2026-12-21"
     },
     "p2010_2026": {
-      "CAGR_pct": 17.2,
+      "CAGR_pct": 17.19,
       "MaxDD_pct": -25.82,
       "Sharpe": 0.9334,
-      "Calmar": 0.6662
+      "Calmar": 0.6658
     },
     "engine": "close-to-close + shift(1) weights; cost_bps on QQQ+2x L1; cash IRX→BIL; QLD real after 2006-06-21 else synthetic 2x",
     "cost_bps": 4.0
