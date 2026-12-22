@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "role": "observational fill versus model-open ledger",
+  "diagnostic_only": true,
+  "emits_live_alerts": false,
+  "changes_official_cash_leg": false,
+  "changes_execution_rules": false,
+  "changes_cost_assumption": false,
+  "official_cash_leg": "BIL",
+  "official_cost_bps": "4.0",
+  "execution_rule": "close confirm, next-open execution",
+  "slippage_model": null,
+  "conclusion": null,
+  "judgment_window": "Same observation window as the 2-day shadow: 6-12 months of future observations, or a pre-registered event count. No conclusion at n=1. Do not infer a slippage model from one EXIT.",
+  "how_to_append": "python scripts/append_execution_ledger.py --event path/to/event.json",
+  "n_events": 1,
+  "events": [
+    {
+      "event_id": "vegas-v9-exit-2026-11-02",
+      "source": "drill-record",
+      "source_detail": "screenshots + oral, not a broker API",
+      "broker_api": false,
+      "action": "EXIT",
+      "confirm_date": "2026-10-30",
+      "execution_date": "2026-11-02",
+      "model_rule": "close confirm, next-open execution",
+      "official_cash_leg": "BIL",
+      "official_cost_bps": "4.0",
+      "official_cash_accrual_start": "2026-11-02",
+      "fills": [
+        {
+          "account": "A",
+          "ticker": "QQQ",
+          "side": "sell",
+          "shares": "10",
+          "fill_price": "697.00",
+          "timestamp_et": "2026-11-02 09:54:14 ET",
+          "model_open": "695.315",
+          "model_open_source": "Nasdaq official open 2026-11-02, as recorded in the 2026-11-30 observational brief. Not a broker API.",
+          "bps_vs_model_open": "24.2336",
+          "bps_vs_model_open_rounded_1dp": "24.2",
+          "notes": ""
+        },
+        {
+          "account": "A",
+          "ticker": "QLD",
+          "side": "sell",
+          "shares": "35",
+          "fill_price": "84.50",
+          "timestamp_et": "2026-11-02 09:55:22 ET",
+          "model_open": "83.701",
+          "model_open_source": "Nasdaq official open 2026-11-02, as recorded in the 2026-11-30 observational brief. Not a broker API.",
+          "bps_vs_model_open": "95.4588",
+          "bps_vs_model_open_rounded_1dp": "95.5",
+          "notes": ""
+        },
+        {
+          "account": "B/1696",
+          "ticker": "QQQ",
+          "side": "sell",
+          "shares": "16",
+          "fill_price": "698.00",
+          "timestamp_et": "2026-11-02 10:23:13 ET",
+          "model_open": "695.315",
+          "model_open_source": "Nasdaq official open 2026-11-02, as recorded in the 2026-11-30 observational brief. Not a broker API.",
+          "bps_vs_model_open": "38.6156",
+          "bps_vs_model_open_rounded_1dp": "38.6",
+          "notes": ""
+        },
+        {
+          "account": "B/1696",
+          "ticker": "QLD",
+          "side": "sell",
+          "shares": "57",
+          "fill_price": "84.35",
+          "timestamp_et": "2026-11-02 10:23:32 ET",
+          "model_open": "83.701",
+          "model_open_source": "Nasdaq official open 2026-11-02, as recorded in the 2026-11-30 observational brief. Not a broker API.",
+          "bps_vs_model_open": "77.5379",
+          "bps_vs_model_open_rounded_1dp": "77.5",
+          "notes": ""
+        }
+      ],
+      "cash_legs": [
+        {
+          "account": "A",
+          "instrument": "SGOV",
+          "side": "buy",
+          "shares": null,
+          "fill_price": "100.45",
+          "entry_date": "2026-11-04",
+          "timestamp_et": "",
+          "model_open": null,
+          "model_open_source": "",
+          "bps_vs_model_open": null,
+          "official_cash_leg": "BIL",
+          "official_cash_accrual_start": "2026-11-02",
+          "notes": "Drill record bought SGOV. Official cash leg remains BIL, accrued from 2026-11-02. SGOV model open is not in the verified record and is not invented."
+        },
+        {
+          "account": "B/1696",
+          "instrument": "SGOV",
+          "side": "buy",
+          "shares": null,
+          "fill_price": "100.45",
+          "entry_date": "2026-11-04",
+          "timestamp_et": "",
+          "model_open": null,
+          "model_open_source": "",
+          "bps_vs_model_open": null,
+          "official_cash_leg": "BIL",
+          "official_cash_accrual_start": "2026-11-02",
+          "notes": "Drill record bought SGOV. Official cash leg remains BIL, accrued from 2026-11-02. SGOV model open is not in the verified record and is not invented."
+        }
+      ],
+      "notes": "Seeded sample. n=1. No slippage conclusion."
+    }
+  ]
+}
