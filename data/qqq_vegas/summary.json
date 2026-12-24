@@ -8,10 +8,10 @@
   "engine": "close-to-close + shift(1) weights; cost_bps on QQQ+2x L1; cash IRX→BIL; QLD real after 2006-06-21 else synthetic 2x",
   "cost_bps": 4.0,
   "w_qld": 0.3,
-  "as_of": "2026-12-21",
-  "generated_at": "2026-12-22T03:37:46Z",
+  "as_of": "2026-12-23",
+  "generated_at": "2026-12-24T02:58:50Z",
   "start_date": "1999-01-04",
-  "end_date": "2026-12-21",
+  "end_date": "2026-12-23",
   "note": "Full sample from 1999-01-04 (dot-com covered). Prior Fontes UI pack started ~2010; start_date is now 1999-01-04. Metrics target ~CAGR 14.9% / MaxDD -27.8% matching factor_dig and_rv20_q80.",
   "rules": {
     "zh": [
@@ -34,32 +34,32 @@
       "use_cash_yield": true,
       "cost_bps": 4.0,
       "full": {
-        "CAGR": 0.146529,
+        "CAGR": 0.146507,
         "CAGR_pct": 14.65,
         "MaxDD": -0.278079,
         "MaxDD_pct": -27.81,
         "MaxDD_Date": "2005-10-28",
-        "Sharpe": 0.8278,
+        "Sharpe": 0.8277,
         "Calmar": 0.5269,
         "Vol_pct": 18.66,
         "start": "1999-01-05",
-        "end": "2026-12-21",
-        "n_days": 7034,
-        "final_nav": 45.7451
+        "end": "2026-12-23",
+        "n_days": 7036,
+        "final_nav": 45.7546
       },
       "oos": {
-        "CAGR": 0.173149,
-        "CAGR_pct": 17.31,
+        "CAGR": 0.173018,
+        "CAGR_pct": 17.3,
         "MaxDD": -0.174044,
         "MaxDD_pct": -17.4,
         "MaxDD_Date": "2024-09-09",
-        "Sharpe": 0.9081,
-        "Calmar": 0.9949,
-        "Vol_pct": 19.79,
+        "Sharpe": 0.9076,
+        "Calmar": 0.9941,
+        "Vol_pct": 19.77,
         "start": "2021-01-04",
-        "end": "2026-12-21",
-        "n_days": 1499,
-        "final_nav": 2.5904
+        "end": "2026-12-23",
+        "n_days": 1501,
+        "final_nav": 2.5909
       },
       "p1999_2009": {
         "CAGR": 0.108576,
@@ -76,25 +76,25 @@
         "final_nav": 3.1043
       },
       "p2010_2026": {
-        "CAGR": 0.171901,
+        "CAGR": 0.171856,
         "CAGR_pct": 17.19,
         "MaxDD": -0.25817,
         "MaxDD_pct": -25.82,
         "MaxDD_Date": "2010-08-16",
-        "Sharpe": 0.9334,
-        "Calmar": 0.6658,
-        "Vol_pct": 18.96,
+        "Sharpe": 0.9332,
+        "Calmar": 0.6657,
+        "Vol_pct": 18.95,
         "start": "2010-01-04",
-        "end": "2026-12-21",
-        "n_days": 4268,
-        "final_nav": 14.7387
+        "end": "2026-12-23",
+        "n_days": 4270,
+        "final_nav": 14.7418
       }
     },
     "vegas_1_3x_same_engine": {
       "name": "对比：纯 Vegas 1.3x（同 1999 引擎/拼接）",
       "w_qld": 0.3,
       "full": {
-        "CAGR": 0.127487,
+        "CAGR": 0.127469,
         "CAGR_pct": 12.75,
         "MaxDD": -0.635587,
         "MaxDD_pct": -63.56,
@@ -103,54 +103,54 @@
         "Calmar": 0.2006,
         "Vol_pct": 21.34,
         "start": "1999-01-05",
-        "end": "2026-12-21",
-        "n_days": 7034,
-        "final_nav": 28.6409
+        "end": "2026-12-23",
+        "n_days": 7036,
+        "final_nav": 28.6468
       },
       "oos": {
-        "CAGR": 0.16816,
-        "CAGR_pct": 16.82,
+        "CAGR": 0.168035,
+        "CAGR_pct": 16.8,
         "MaxDD": -0.174044,
         "MaxDD_pct": -17.4,
         "MaxDD_Date": "2024-09-09",
-        "Sharpe": 0.8789,
-        "Calmar": 0.9662,
-        "Vol_pct": 20.01,
+        "Sharpe": 0.8785,
+        "Calmar": 0.9655,
+        "Vol_pct": 19.99,
         "start": "2021-01-04",
-        "end": "2026-12-21",
-        "n_days": 1499,
-        "final_nav": 2.5254
+        "end": "2026-12-23",
+        "n_days": 1501,
+        "final_nav": 2.526
       },
       "p2010_2026": {
-        "CAGR": 0.165474,
-        "CAGR_pct": 16.55,
+        "CAGR": 0.165431,
+        "CAGR_pct": 16.54,
         "MaxDD": -0.25817,
         "MaxDD_pct": -25.82,
         "MaxDD_Date": "2010-08-16",
-        "Sharpe": 0.8811,
-        "Calmar": 0.6409,
-        "Vol_pct": 19.6,
+        "Sharpe": 0.8809,
+        "Calmar": 0.6408,
+        "Vol_pct": 19.59,
         "start": "2010-01-04",
-        "end": "2026-12-21",
-        "n_days": 4268,
-        "final_nav": 13.4261
+        "end": "2026-12-23",
+        "n_days": 4270,
+        "final_nav": 13.4289
       }
     }
   },
   "buy_hold_qqq": {
     "full": {
-      "CAGR": 0.108202,
-      "CAGR_pct": 10.82,
+      "CAGR": 0.108137,
+      "CAGR_pct": 10.81,
       "MaxDD": -0.829639,
       "MaxDD_pct": -82.96,
       "MaxDD_Date": "2002-10-09",
-      "Sharpe": 0.5155,
-      "Calmar": 0.1304,
+      "Sharpe": 0.5153,
+      "Calmar": 0.1303,
       "Vol_pct": 27.05,
       "start": "1999-01-05",
-      "end": "2026-12-21",
-      "n_days": 7034,
-      "final_nav": 17.6808
+      "end": "2026-12-23",
+      "n_days": 7036,
+      "final_nav": 17.6618
     }
   },
   "compare_to_prior_vegas": {
@@ -159,11 +159,11 @@
     "delta_full": {
       "dCAGR_pp": 1.9,
       "dMaxDD_pp": 35.75,
-      "dSharpe": 0.1575,
+      "dSharpe": 0.1574,
       "dCalmar": 0.3263
     },
     "prior_full": {
-      "CAGR": 0.127487,
+      "CAGR": 0.127469,
       "CAGR_pct": 12.75,
       "MaxDD": -0.635587,
       "MaxDD_pct": -63.56,
@@ -172,23 +172,23 @@
       "Calmar": 0.2006,
       "Vol_pct": 21.34,
       "start": "1999-01-05",
-      "end": "2026-12-21",
-      "n_days": 7034,
-      "final_nav": 28.6409
+      "end": "2026-12-23",
+      "n_days": 7036,
+      "final_nav": 28.6468
     },
     "new_full": {
-      "CAGR": 0.146529,
+      "CAGR": 0.146507,
       "CAGR_pct": 14.65,
       "MaxDD": -0.278079,
       "MaxDD_pct": -27.81,
       "MaxDD_Date": "2005-10-28",
-      "Sharpe": 0.8278,
+      "Sharpe": 0.8277,
       "Calmar": 0.5269,
       "Vol_pct": 18.66,
       "start": "1999-01-05",
-      "end": "2026-12-21",
-      "n_days": 7034,
-      "final_nav": 45.7451
+      "end": "2026-12-23",
+      "n_days": 7036,
+      "final_nav": 45.7546
     }
   },
   "data_splices": {
