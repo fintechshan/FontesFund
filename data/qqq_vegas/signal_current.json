@@ -2,9 +2,9 @@
   "strategy_id": "qqq_vegas_rv20_q80",
   "backtest_tag": "v9_rv20_q80",
   "signal_name": "Vegas Tunnel ∧ RV20≤expanding Q80 (v5)",
-  "as_of": "2026-12-23",
-  "signal_date": "2026-12-23",
-  "exec_date": "2026-12-23",
+  "as_of": "2026-12-24",
+  "signal_date": "2026-12-24",
+  "exec_date": "2026-12-24",
   "state": "CASH",
   "weights": {
     "QQQ": 0.0,
@@ -19,14 +19,14 @@
   "current_pos": 0,
   "vegas": 0,
   "rv_ok": 1,
-  "rv20": 0.290453,
-  "rv20_q80": 0.313969,
-  "mom189": 0.177327,
-  "qqq_close": 40.1567,
-  "sma150": 41.0123,
-  "vegas_low": 39.6537,
+  "rv20": 0.287721,
+  "rv20_q80": 0.313933,
+  "mom189": 0.21249,
+  "qqq_close": 40.369,
+  "sma150": 41.005,
+  "vegas_low": 39.6621,
   "next_action": "HOLD",
-  "reason": "Mom189=OK (0.1773); Close>SMA150=OFF; Close>=VegasLow=OK; RV20<=Q80=OK (rv20=0.2905, q80=0.3140) → CASH",
+  "reason": "Mom189=OK (0.2125); Close>SMA150=OFF; Close>=VegasLow=OK; RV20<=Q80=OK (rv20=0.2877, q80=0.3139) → CASH",
   "last_rebalance": {
     "date": "2026-11-02",
     "action": "EXIT",
@@ -36,26 +36,26 @@
   "filter_version": "v5_rv20_q80",
   "metrics": {
     "full": {
-      "cagr": 0.146507,
+      "cagr": 0.14651,
       "max_dd": -0.278079,
-      "sharpe": 0.8277,
+      "sharpe": 0.8278,
       "cagr_pct": 14.65,
       "max_dd_pct": -27.81,
       "max_dd_date": "2005-10-28",
       "calmar": 0.5269,
       "start": "1999-01-05",
-      "end": "2026-12-23"
+      "end": "2026-12-24"
     },
     "oos": {
       "cagr": 0.173018,
       "max_dd": -0.174044,
-      "sharpe": 0.9076,
+      "sharpe": 0.9077,
       "cagr_pct": 17.3,
       "max_dd_pct": -17.4,
       "max_dd_date": "2024-09-09",
       "calmar": 0.9941,
       "start": "2021-01-04",
-      "end": "2026-12-23"
+      "end": "2026-12-24"
     },
     "p2010_2026": {
       "cagr_pct": 17.19,
