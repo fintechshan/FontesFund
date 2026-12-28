@@ -1,0 +1,190 @@
+{
+  "role": "observational Path B as-of alignment",
+  "diagnostic_only": true,
+  "emits_live_alerts": false,
+  "changes_official_equity": false,
+  "changes_live_positions": false,
+  "strategy_params_touched": false,
+  "apply_equity_cut": false,
+  "turnover_basis": "legacy",
+  "disclaimer": "Diagnostic only. Not the published Path B book and not a live alert. Do not shorten CPI+1 or GDP+4, do not open apply_equity_cut, and do not treat Path A as a tradable upper bound because of this file. A single month, including November, is not a reason to change the clock.",
+  "generated_at": "2026-11-30T03:04:34Z",
+  "price_source": "Prices: Yahoo Finance chart API adjusted close (indicators.adjclose), aligned to the SPY session calendar and clipped to the official Vegas as_of. VIX: Yahoo Finance ^VIX daily close. FRED fredgraph.csv did not return bytes from this runner, so VIXCLS was not downloaded from FRED; ^VIX is the CBOE close Yahoo prints. CPI: BLS public API CUSR0000SA0 (CPI-U, seasonally adjusted), the index FRED publishes as CPIAUCSL, stamped on the first of the month. GDP: BEA NIPA Table 1.1.1 line 1, account A191RL, quarterly percent change from the preceding period at an annual rate, dated on the quarter start so the CPI+1 / GDP+4 clock matches FRED A191RL1Q225SBEA. Risk-free rate: New York Fed effective federal funds rate (EFFR), the rate FRED publishes as DFF. Unemployment and Treasury yields are not inputs to the targeted classifier and were not filled in. Not the published price cache. Not a rewrite of aggressive_equity_curve.csv.",
+  "as_of_alignment": {
+    "vegas_summary": "data/qqq_vegas/summary.json",
+    "vegas_as_of": "2026-11-27",
+    "diagnostic_as_of": "2026-11-27",
+    "aligned": true,
+    "price_index_clipped_to_vegas_as_of": true
+  },
+  "clock": {
+    "mode": "targeted",
+    "cpi_lag_months": 1,
+    "gdp_lag_months": 4,
+    "market_lag": "lag_vix_and_momentum_one_month",
+    "missing_etf_policy": "renormalize_drop",
+    "sleeve": [
+      "QQQ",
+      "SOXX",
+      "SPY",
+      "IEF",
+      "GLD",
+      "DBMF",
+      "AIPO"
+    ],
+    "weights_source": "config.regime_rules.REGIME_WEIGHTS",
+    "strategy_params_source": "config.regime_rules.STRATEGY_PARAMS",
+    "regime_on_as_of": "reflation"
+  },
+  "production_params_read_only": {
+    "risk_parity": true,
+    "target_vol": 0.13,
+    "vol_lo": 0.5,
+    "vol_hi": 1.5,
+    "bear_equity_frac": 0.7,
+    "dd_trigger": 0.07,
+    "dd_floor": 0.1,
+    "dd_span": 0.1,
+    "transaction_cost_bps": 5.0,
+    "borrow_spread": 0.01,
+    "vix_gate_level": 20.0,
+    "mf_alloc": 0.0,
+    "use_har_vol": true
+  },
+  "price_frame": {
+    "columns": [
+      "QQQ",
+      "SOXX",
+      "SPY",
+      "IEF",
+      "GLD",
+      "DBMF",
+      "AIPO",
+      "SHY",
+      "AGG"
+    ],
+    "sessions": 5510,
+    "first_session": "2005-01-04",
+    "last_session": "2026-11-27"
+  },
+  "published_path_b": {
+    "source": "data/backtest_results/lag_honesty.csv",
+    "mode": "B_targeted",
+    "cagr": 0.131,
+    "max_dd": 0.1413,
+    "sharpe": 0.9,
+    "start": "2005-01-04",
+    "end": "2026-10-30",
+    "missing_etf_policy": "renormalize_drop",
+    "note": "Published Path B row. Not recomputed and not overwritten by this diagnostic."
+  },
+  "published_monthly_file_2026_through_october": 0.07712190416186027,
+  "diagnostic_recompute": {
+    "label": "This run of run_optimized_regime_backtest. Not a replacement for lag_honesty.csv or aggressive_equity_curve.csv.",
+    "cagr": 0.1275,
+    "total_return": 12.784,
+    "max_drawdown": 0.1413,
+    "sharpe": 0.87,
+    "volatility": 0.1245,
+    "start": "2005-01-04",
+    "end": "2026-11-27"
+  },
+  "ytd_2026": {
+    "status": "computed",
+    "return": 0.016025341519147807,
+    "includes_partial_final_month": true,
+    "through": "2026-11-27",
+    "note": "Compound of this diagnostic's 2026 monthly buckets, including a partial final month when the Vegas as_of is mid-month. Not the published YTD."
+  },
+  "ytd_2026_through_october_this_run": 0.07710527391046207,
+  "months_2026": [
+    {
+      "month_end_label": "2026-01-31",
+      "last_session": "2026-01-30",
+      "return": 0.03688610417259919,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-02-28",
+      "last_session": "2026-02-27",
+      "return": 0.010337722093676227,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-03-31",
+      "last_session": "2026-03-31",
+      "return": -0.060109350865252376,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-04-30",
+      "last_session": "2026-04-30",
+      "return": 0.09103205220248767,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-05-31",
+      "last_session": "2026-05-29",
+      "return": 0.05718777691447041,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-06-30",
+      "last_session": "2026-06-30",
+      "return": -0.027497813560414364,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-07-31",
+      "last_session": "2026-07-31",
+      "return": -0.016290800615877732,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-08-31",
+      "last_session": "2026-08-31",
+      "return": 0.030569483548649856,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-09-30",
+      "last_session": "2026-09-30",
+      "return": -0.0012404289878543695,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-10-31",
+      "last_session": "2026-10-30",
+      "return": -0.03684095668408438,
+      "partial": false
+    },
+    {
+      "month_end_label": "2026-11-30",
+      "last_session": "2026-11-27",
+      "return": -0.056707486139736196,
+      "partial": true
+    }
+  ],
+  "november_2026": {
+    "status": "computed",
+    "return": -0.056707486139736196,
+    "partial": true,
+    "last_session": "2026-11-27",
+    "month_end_label": "2026-11-30",
+    "note": "Engine month bucket through the Vegas as_of. Partial when that session is before the business month-end. Not a full calendar month and not an official published month."
+  },
+  "external_audit_november_2026": {
+    "status": "UNVERIFIED",
+    "figure_not_used": "about -5.64%",
+    "used_as_official": false,
+    "used_as_this_diagnostic": false,
+    "note": "An external November figure of about -5.64% is not an official month and is not copied into november_2026.return."
+  },
+  "vs_published_files": {
+    "monthly_overlap": 262,
+    "max_abs_monthly_gap": 2.7251365880276435e-05,
+    "equity_overlap": 5491,
+    "max_abs_equity_gap": 0.00831164785416405,
+    "note": "Gaps are this fresh recompute minus the published files on shared dates. A gap means this file is not a substitute for the published CAGR. The published files were not rewritten."
+  }
+}

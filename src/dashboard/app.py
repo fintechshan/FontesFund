@@ -2299,6 +2299,7 @@ def build_backtest_tab(data):
             ),
         ], style={**CS, 'marginBottom': '16px', 'border': '1px solid #00d97e'}),
         html.Div(id='backtest-path-body', children=build_backtest_path_body(data, BACKTEST_PATH_TARGETED)),
+        _safe_path_b_asof_panel(),
     ])
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -5375,6 +5376,7 @@ def _build_qqq_vegas_body(bundle):
             ),
         ], style={**CS, 'marginBottom': '16px', 'border': f'1px solid {match_color}'}),
         _safe_qqq_vegas_shadow_panel(),
+        _safe_execution_ledger_panel(),
     ], id='qqq-vegas-root', style={'padding': '0 4px'})
 
 
@@ -5388,6 +5390,32 @@ def _safe_qqq_vegas_shadow_panel():
             "影子面板无法渲染。官方 v9 卡未改。",
             id="qqq-vegas-shadow",
             style={"color": "#f5a623", "fontSize": "12px", "marginBottom": "16px"},
+        )
+
+
+def _safe_path_b_asof_panel():
+    """Diagnostic block. A read failure must not replace the published Path B cards."""
+    try:
+        from src.dashboard.path_b_asof_panel import build_path_b_asof_panel
+        return build_path_b_asof_panel()
+    except Exception:
+        return html.Div(
+            "Path B as-of diagnostic could not be rendered. Published curves were not changed.",
+            id="path-b-asof-align",
+            style={"color": "#f5a623", "fontSize": "12px", "marginTop": "16px"},
+        )
+
+
+def _safe_execution_ledger_panel():
+    """Observational fills. A ledger failure must not replace the official v9 card."""
+    try:
+        from src.dashboard.execution_ledger_panel import build_execution_ledger_panel
+        return build_execution_ledger_panel()
+    except Exception:
+        return html.Div(
+            "成交台账无法渲染。官方 v9 卡未改。",
+            id="execution-ledger-obs",
+            style={"color": "#f5a623", "fontSize": "12px", "marginTop": "16px"},
         )
 
 

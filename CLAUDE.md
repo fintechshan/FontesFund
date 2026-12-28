@@ -183,6 +183,18 @@ weights. 8 bps is not `transaction_cost_bps`.
 locked v9 boolean (entry and exit). It is not the live card, not an order,
 and not a notify input. Official `data/qqq_vegas` files stay authoritative.
 
+`data/backtest_results/path_b_asof_align/` is a read-only Path B recompute
+clipped to the official Vegas `as_of`. It is not `aggressive_equity_curve.csv`,
+not `lag_honesty.csv`, and not a live alert. `scripts/notify_regime.py` does
+not read it. Do not use one month from that folder to shorten CPI+1 / GDP+4,
+open `apply_equity_cut`, or treat Path A as tradable.
+
+`data/execution_ledger/` records fill versus model open, and the cash instrument
+that was actually bought, for official Vegas rebalances. The seeded 2026-11-02
+EXIT is a drill record (screenshots + oral), not a broker API. Official cash
+remains BIL. It is not an order input and not a notify signal. n=1 is not a
+slippage model.
+
 ## 2. What changed and WHY (do not revert)
 
 The CAGR and Sharpe figures in this section are the 2026-06 overlay history. They are
@@ -337,6 +349,10 @@ and cannot reach the local TWS socket, the bridge is a **snapshot file**:
 | `src/backtester/daily_overlay.py` | Live notionals from the engine’s last-day overlay |
 | `src/backtester/overlay_cost_ledger.py` | Read-only final-position turnover diagnostic. Not a weight input |
 | `data/qqq_vegas/shadow_2day_confirm/` | Paper 2-day confirmation of locked v9. Not the live card |
+| `data/backtest_results/path_b_asof_align/` | Read-only Path B recompute aligned to the official Vegas as_of. Not the published curve |
+| `scripts/path_b_asof_align.py` | Writes that diagnostic only. Does not replace official CSVs |
+| `data/execution_ledger/` | Fill vs model-open measurement ledger. Official cash stays BIL |
+| `scripts/append_execution_ledger.py` | Append one official-rebalance observation. Not an order |
 | `scripts/ibkr_snapshot.py` | Read-only IBKR snapshot → `data/cache/ibkr_account.json` (Execution tab) |
 | `scripts/ibkr_rebalance.py` | Local paper/live rebalance to current regime weights (`--execute`) |
 | `scripts/notify_regime.py` | Weekday regime / VIX-band Issue. Silent when unchanged. Risk flags ride the same Issue on a rising edge only. See `docs/notify.md`. |

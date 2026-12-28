@@ -1,0 +1,7 @@
+row_type,event_id,source,broker_api,action,confirm_date,execution_date,account,ticker,side,shares,fill_price,timestamp_et,model_open,bps_vs_model_open,bps_vs_model_open_rounded_1dp,cash_instrument,cash_entry_date,model_rule,official_cash_leg,official_cash_accrual_start
+fill,vegas-v9-exit-2026-11-02,drill-record,False,EXIT,2026-10-30,2026-11-02,A,QQQ,sell,10,697.00,2026-11-02 09:54:14 ET,695.315,24.2336,24.2,,,"close confirm, next-open execution",BIL,2026-11-02
+fill,vegas-v9-exit-2026-11-02,drill-record,False,EXIT,2026-10-30,2026-11-02,A,QLD,sell,35,84.50,2026-11-02 09:55:22 ET,83.701,95.4588,95.5,,,"close confirm, next-open execution",BIL,2026-11-02
+fill,vegas-v9-exit-2026-11-02,drill-record,False,EXIT,2026-10-30,2026-11-02,B/1696,QQQ,sell,16,698.00,2026-11-02 10:23:13 ET,695.315,38.6156,38.6,,,"close confirm, next-open execution",BIL,2026-11-02
+fill,vegas-v9-exit-2026-11-02,drill-record,False,EXIT,2026-10-30,2026-11-02,B/1696,QLD,sell,57,84.35,2026-11-02 10:23:32 ET,83.701,77.5379,77.5,,,"close confirm, next-open execution",BIL,2026-11-02
+cash_leg,vegas-v9-exit-2026-11-02,drill-record,False,EXIT,2026-10-30,2026-11-02,A,SGOV,buy,,100.45,,,,,SGOV,2026-11-04,"close confirm, next-open execution",BIL,2026-11-02
+cash_leg,vegas-v9-exit-2026-11-02,drill-record,False,EXIT,2026-10-30,2026-11-02,B/1696,SGOV,buy,,100.45,,,,,SGOV,2026-11-04,"close confirm, next-open execution",BIL,2026-11-02
