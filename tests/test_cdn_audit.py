@@ -236,6 +236,31 @@ class CdnHeatmapTests(unittest.TestCase):
         self.assertIn("S&P/TSX 60", blob)
         self.assertIn("S&P 500", blob)
 
+    def test_heatmap_follows_the_cdn_equity_curve(self):
+        data = _fixture()
+        data["cdn_monthly_returns"] = pd.Series(
+            [0.50, -0.50],
+            index=pd.to_datetime(["2020-01-31", "2020-02-28"]),
+        )
+        data["cdn_equity_curve"] = pd.Series(
+            [1.0, 1.01, 0.99],
+            index=pd.to_datetime(["2020-01-02", "2020-01-31", "2020-02-28"]),
+        )
+        data["cdn_benchmark"] = pd.Series(
+            [50.0, 55.0],
+            index=pd.to_datetime(["2020-01-02", "2020-02-28"]),
+        )
+        data["all_equity_curves"] = pd.DataFrame({
+            "S&P 500": pd.Series([300.0, 330.0], index=pd.to_datetime(["2020-01-02", "2020-02-28"])),
+        })
+        tab = build_cdn_portfolio_tab(data)
+        fig = _heatmap(tab)[0]
+        jan_z, _jan_text = _cell(fig.data[0], 2020, "Jan")
+        feb_z, _feb_text = _cell(fig.data[0], 2020, "Feb")
+        self.assertAlmostEqual(jan_z, 1.0, places=4)
+        self.assertAlmostEqual(feb_z, (0.99 / 1.01 - 1.0) * 100.0, places=4)
+        self.assertGreater(abs(jan_z - 50.0), 1.0)
+
     def test_auditor_page_shows_the_cdn_table(self):
         data = _fixture()
         data["audit"]["cdn_checks"] = audit_cdn_book()

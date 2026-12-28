@@ -21,6 +21,8 @@ from scripts.refresh_qqq_vegas_signal import (
     W_QLD,
     W_QQQ,
     _assert_feed_current,
+    _fmt_pct,
+    _month_returns,
     apply_official_session,
     compute_indicators,
     pos_flips,
@@ -222,6 +224,12 @@ class VegasSignalRefreshTests(unittest.TestCase):
             strategy = json.loads((directory / 'strategy.json').read_text(encoding='utf-8'))
             self.assertEqual(strategy['last_rebalance_date'], '2026-11-02')
             self.assertEqual(strategy['last_rebalance_action'], 'EXIT')
+            equity_after = pd.read_csv(directory / 'equity_curve.csv', parse_dates=['date']).set_index('date')
+            monthly_after = pd.read_csv(directory / 'monthly_returns.csv')
+            oct_row = monthly_after.loc[monthly_after['year'].astype(int) == 2026].iloc[0]
+            expected_oct = float(_fmt_pct(_month_returns(equity_after['equity'])[(2026, 10)]))
+            self.assertAlmostEqual(float(oct_row['M10']), expected_oct, places=2)
+            self.assertGreater(abs(expected_oct - (-6.33)), 0.05)
             rows_after = len(written)
             with patch('scripts.refresh_qqq_vegas_signal._preheat', return_value=preheat), \
                     patch('scripts.refresh_qqq_vegas_signal.compute_indicators', side_effect=fake_indicators):

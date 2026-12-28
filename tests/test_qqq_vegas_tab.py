@@ -189,7 +189,7 @@ class QqqVegasTabTests(unittest.TestCase):
         self.assertIn('match = false', blob)
         self.assertIn('尚未接入实盘', blob)
         self.assertIn('月度收益热力图', blob)
-        self.assertIn('monthly_returns.csv', blob)
+        self.assertIn('equity_curve.csv (equity)', blob)
         self.assertIn('yearly_returns.csv', blob)
         self.assertIn('QQQ B&H', blob)
         self.assertIn('买入持有', blob)
@@ -217,21 +217,19 @@ class QqqVegasTabTests(unittest.TestCase):
         self.assertEqual(heat.figure.layout.yaxis.autorange, 'reversed')
         self.assertIn(1999, [int(value) for value in trace.y])
 
-        monthly = pd.read_csv(QQQ_VEGAS_DIR / 'monthly_returns.csv')
-        row_2011 = monthly.loc[monthly['year'] == 2011].iloc[0]
-        expected_jan = float(row_2011['M01'])
+        curve_monthly = _vegas_monthly_returns(bundle['equity'])
+        expected_jan = float(curve_monthly.loc['2011-01-31']) * 100.0
         yi, xi = _heat_index(trace, 2011, 'Jan')
         self.assertAlmostEqual(float(trace.z[yi][xi]), expected_jan, places=4)
         self.assertEqual(trace.text[yi][xi], f'{expected_jan:.1f}')
-        compound = 1.0
-        for month in range(1, 13):
-            raw = row_2011[f'M{month:02d}']
-            if pd.notna(raw):
-                compound *= 1 + float(raw) / 100
-        expected_year = (compound - 1) * 100
+        year_2011 = curve_monthly[curve_monthly.index.year == 2011]
+        expected_year = float(((1.0 + year_2011).prod() - 1.0) * 100.0)
         _yi, year_i = _heat_index(trace, 2011, 'Year')
         self.assertAlmostEqual(float(trace.z[yi][year_i]), expected_year, places=4)
         self.assertEqual(trace.text[yi][year_i], f'{expected_year:+.1f}%')
+        monthly = pd.read_csv(QQQ_VEGAS_DIR / 'monthly_returns.csv')
+        row_2011 = monthly.loc[monthly['year'] == 2011].iloc[0]
+        self.assertAlmostEqual(float(row_2011['M01']), expected_jan, places=2)
 
         level = _vegas_qqq_level(bundle['equity'], bundle['market_prices'])
         for year in (1999, 2000, 2011, 2022, 2026):
@@ -260,18 +258,22 @@ class QqqVegasTabTests(unittest.TestCase):
 
         y1999, jan_i = _heat_index(trace, 1999, 'Jan')
         self.assertNotEqual(trace.text[y1999][jan_i], '')
-        # The open year follows monthly_returns.csv. A month with no print stays blank.
-        monthly = pd.read_csv(QQQ_VEGAS_DIR / 'monthly_returns.csv')
-        row2026 = monthly.loc[monthly['year'].astype(int) == 2026].iloc[0]
+        # The open year follows the equity curve. A month with no print stays blank.
         y2026, _nov_i = _heat_index(trace, 2026, 'Nov')
-        for label, column in (('Nov', 'M11'), ('Dec', 'M12')):
+        for label, month in (('Nov', 11), ('Dec', 12)):
             idx = list(trace.x).index(label)
-            cell = row2026[column]
-            blank = cell is None or (isinstance(cell, float) and pd.isna(cell)) or str(cell).strip() == ''
-            if blank:
+            present = curve_monthly[(curve_monthly.index.year == 2026) & (curve_monthly.index.month == month)]
+            if len(present) == 0:
                 self.assertEqual(trace.text[y2026][idx], '')
             else:
                 self.assertNotEqual(trace.text[y2026][idx], '')
+        oct_curve = float(curve_monthly.loc['2026-10-31']) * 100.0
+        y2026, oct_i = _heat_index(trace, 2026, 'Oct')
+        self.assertAlmostEqual(float(trace.z[y2026][oct_i]), oct_curve, places=4)
+        year_2026 = curve_monthly[curve_monthly.index.year == 2026]
+        expected_2026 = float(((1.0 + year_2026).prod() - 1.0) * 100.0)
+        _yi, year_i = _heat_index(trace, 2026, 'Year')
+        self.assertAlmostEqual(float(trace.z[y2026][year_i]), expected_2026, places=4)
 
         yearly = _find_id(tab, 'qqq-vegas-yearly')
         self.assertIsNotNone(yearly)
@@ -342,6 +344,19 @@ class QqqVegasTabTests(unittest.TestCase):
         blob = '\n'.join(_texts(tab))
         self.assertIn('equity_curve.csv (equity)', blob)
         self.assertIn('QQQ B&H', blob)
+        # A stale monthly table must not override the curve.
+        oct_curve = float(_vegas_monthly_returns(bundle['equity']).loc['2026-10-31']) * 100.0
+        stale = bundle['monthly'].copy()
+        stale.loc[stale['year'].astype(int) == 2026, 'M10'] = -6.33
+        stale_tab = build_qqq_vegas_tab({**bundle, 'monthly': stale})
+        stale_heat = _find_id(stale_tab, 'qqq-vegas-heatmap')
+        stale_yi, stale_xi = _heat_index(stale_heat.figure.data[0], 2026, 'Oct')
+        self.assertAlmostEqual(
+            float(stale_heat.figure.data[0].z[stale_yi][stale_xi]),
+            oct_curve,
+            places=4,
+        )
+        self.assertGreater(abs(oct_curve - (-6.33)), 1.0)
         self.assertEqual(list(heat.figure.data[0].x)[-1], 'QQQ B&H')
         level = _vegas_qqq_level(bundle['equity'])
         yi, xi = _heat_index(heat.figure.data[0], 2011, 'QQQ B&H')

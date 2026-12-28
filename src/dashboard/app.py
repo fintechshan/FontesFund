@@ -3546,7 +3546,15 @@ def build_cdn_portfolio_tab(data):
     )
 
     # ── Monthly return heatmap: Strategy | TSX60 | S&P500
-    cdn_heat = cdn_monthly_heatmap(cdn_mr, data)
+    # The displayed CDN curve is the reference. A stored monthly file is the
+    # fallback only when that curve is missing.
+    cdn_heat_monthly = cdn_mr
+    cdn_curve = _as_series(cdn_eq)
+    if len(cdn_curve):
+        derived = monthly_from_equity(cdn_curve)
+        if len(derived):
+            cdn_heat_monthly = derived
+    cdn_heat = cdn_monthly_heatmap(cdn_heat_monthly, data)
     cdn_heat_x = list(cdn_heat.data[0].x) if getattr(cdn_heat, 'data', None) else []
     if CDN_BENCH_COLUMN in cdn_heat_x and BACKTEST_SPX_COLUMN in cdn_heat_x:
         cdn_heat_note = (
@@ -4030,10 +4038,10 @@ def _read_optional_frame(path, missing):
 def load_qqq_vegas(directory=None):
     """Load the precomputed QQQ/QLD sleeve. Missing files stay empty.
 
-    ``monthly_returns.csv`` feeds the heatmap when it is present. Otherwise
-    the heatmap is the month-end change of ``equity_curve.csv``. The Year
-    column is the strategy. ``qqq_bh`` on that curve (else ``market_prices.csv``
-    column ``QQQ``) supplies the same-year buy-and-hold column.
+    The heatmap is the month-end change of ``equity_curve.csv``. ``monthly_returns.csv``
+    is the published table of those same months and is used only when the curve
+    is missing. The Year column is the strategy. ``qqq_bh`` on that curve (else
+    ``market_prices.csv`` column ``QQQ``) supplies the same-year buy-and-hold column.
     ``yearly_returns.csv`` and ``strategy.json`` are display-only and optional.
 
     ``equity``, ``qqq_bh``, and ``vegas_only_equity`` are USD of
@@ -4479,10 +4487,10 @@ def _vegas_equity_series(curve):
 def _vegas_monthly_returns(curve):
     """Month-end returns of the Vegas growth index.
 
-    Fallback when ``monthly_returns.csv`` is absent. Same input the Backtest
-    heatmap uses: ``monthly_from_equity`` on the ``equity`` column only.
-    Dollar NAV is divided by its first bar first, because that helper pads
-    the prior month with 1. The first month then matches the unit-index handoff.
+    The heatmap reads this series. Same input the Backtest heatmap uses:
+    ``monthly_from_equity`` on the ``equity`` column only. Dollar NAV is
+    divided by its first bar first, because that helper pads the prior month
+    with 1. The first month then matches the unit-index handoff.
     """
     return monthly_from_equity(_vegas_unit_index(_vegas_equity_series(curve)))
 
@@ -4593,14 +4601,15 @@ def _vegas_qqq_calendar_returns(level):
 
 
 def _vegas_heatmap_figure(curve, monthly=None, prices=None):
-    """Year × month heatmap. Prefer monthly_returns.csv; else the equity curve.
+    """Year × month heatmap of the equity curve.
 
-    The Year column is the strategy. QQQ B&H is the same calendar year's
-    buy-and-hold total return of the pack's QQQ level.
+    The curve is the reference. ``monthly_returns.csv`` is used only when the
+    curve has no month. The Year column is the strategy. QQQ B&H is the same
+    calendar year's buy-and-hold total return of the pack's QQQ level.
     """
-    series = _vegas_monthly_from_table(monthly)
+    series = _vegas_monthly_returns(curve)
     if len(series) == 0:
-        series = _vegas_monthly_returns(curve)
+        series = _vegas_monthly_from_table(monthly)
     benchmark = _vegas_qqq_calendar_returns(_vegas_qqq_level(curve, prices))
     if len(benchmark) == 0 or benchmark.notna().sum() == 0:
         return make_monthly_heatmap(series)
@@ -5079,22 +5088,22 @@ def _build_qqq_vegas_body(bundle):
     sample_line = _vegas_sample_line(summary, signal, bundle.get('equity'))
     monthly = bundle.get('monthly')
     yearly = bundle.get('yearly')
-    heat_from_file = len(_vegas_monthly_from_table(monthly)) > 0
-    if heat_from_file:
-        heat_source = (
-            'Source: data/qqq_vegas/monthly_returns.csv (year, M01–M12, values in percent). '
-            'The Year column compounds those months (strategy). '
-            'QQQ B&H is the same calendar year from equity_curve.csv qqq_bh '
-            '(else market_prices.csv QQQ): last close divided by the prior year-end close, minus one. '
-            'Colors match the Backtest heatmap (red to green, zero at the midpoint).'
-        )
-    else:
+    heat_from_curve = len(_vegas_monthly_returns(bundle.get('equity'))) > 0
+    if heat_from_curve:
         heat_source = (
             'Source: data/qqq_vegas/equity_curve.csv (equity). '
             'Month-end change of that growth index, with the Backtest heatmap’s '
             'month labels, red-to-green scale, and compounded Year column. '
             'QQQ B&H uses qqq_bh on that file (else market_prices.csv QQQ): '
             'last close of the year divided by the prior year-end close, minus one.'
+        )
+    else:
+        heat_source = (
+            'Source: data/qqq_vegas/monthly_returns.csv (year, M01–M12, values in percent). '
+            'The Year column compounds those months (strategy). '
+            'QQQ B&H is the same calendar year from equity_curve.csv qqq_bh '
+            '(else market_prices.csv QQQ): last close divided by the prior year-end close, minus one. '
+            'Colors match the Backtest heatmap (red to green, zero at the midpoint).'
         )
     equity_frame = _vegas_frame(bundle.get('equity'))
     has_prior_equity = 'vegas_only_equity' in equity_frame.columns
