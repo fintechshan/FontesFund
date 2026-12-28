@@ -8,6 +8,7 @@ import pandas as pd
 from src.dashboard.pack_audit import (
     audit_strategy_packs,
     history_problems,
+    monthly_curve_problems,
     refresh_path_problems,
 )
 
@@ -62,6 +63,25 @@ class StrategyPackTests(unittest.TestCase):
             self.assertTrue(row['desc'])
         # The committed books agree with themselves. A missing flip fails above.
         self.assertTrue(all(row['status'] == 'PASS' for row in rows), [row['desc'] for row in rows])
+
+    def test_partial_vegas_month_fails_against_the_curve(self):
+        import shutil
+        import tempfile
+        from pathlib import Path
+
+        src = Path(__file__).resolve().parents[1] / 'data' / 'qqq_vegas'
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            shutil.copy(src / 'equity_curve.csv', directory / 'equity_curve.csv')
+            shutil.copy(src / 'monthly_returns.csv', directory / 'monthly_returns.csv')
+            self.assertEqual(monthly_curve_problems(directory), [])
+            frame = pd.read_csv(directory / 'monthly_returns.csv')
+            frame.loc[frame['year'].astype(int) == 2026, 'M10'] = -6.33
+            frame.to_csv(directory / 'monthly_returns.csv', index=False)
+            problems = monthly_curve_problems(directory)
+            text = ' '.join(message for _level, message in problems)
+            self.assertTrue(any(level == 'FAIL' for level, _message in problems))
+            self.assertIn('2026-10', text)
 
 
 if __name__ == '__main__':

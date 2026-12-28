@@ -25,8 +25,11 @@ A position change is a rebalance. The same run rewrites ``rebalances.csv`` from
 and sets ``last_rebalance`` on ``signal_current.json`` plus
 ``last_rebalance_date`` / ``last_rebalance_action`` on ``strategy.json``. A pack
 whose signal already contains a flip the history file skipped is repaired even
-when no newer close is available. A download that does not reach the latest US
-cash session raises and leaves the previous files in place.
+when no newer close is available. ``monthly_returns.csv`` is rewritten from the
+equity curve on every successful refresh, including a refresh that adds no
+session, so a month that closed after a mid-month write is the full month-end
+change. A download that does not reach the latest US cash session raises and
+leaves the previous files in place.
 
 Prices are Yahoo Finance adjusted closes via yfinance. The market-price cache is not
 an input. A failed download or a gate mismatch leaves the previous files in place.
@@ -402,26 +405,33 @@ def _year_returns(nav):
     return out
 
 
-def _patch_monthly(path: Path, nav) -> None:
-    """Replace only the in-progress month. Earlier cells stay as committed."""
+def _monthly_csv_text(nav) -> str:
+    """Wide monthly table. Every cell is the month-end change of ``nav``."""
     rets = _month_returns(nav)
-    stamp = nav.index.max()
-    key = (int(stamp.year), int(stamp.month))
-    lines = path.read_text(encoding='utf-8').splitlines()
-    updated = []
-    found = False
-    for line in lines:
-        parts = line.split(',')
-        if parts and parts[0].isdigit() and int(parts[0]) == key[0]:
-            while len(parts) < 13:
-                parts.append('')
-            parts[key[1]] = _fmt_pct(rets[key])
-            line = ','.join(parts[:13])
-            found = True
-        updated.append(line)
-    if not found:
-        raise RuntimeError(f'monthly_returns.csv has no {key[0]} row')
-    _atomic_text(path, '\n'.join(updated) + '\n')
+    years = sorted({year for year, _month in rets})
+    lines = ['year,M01,M02,M03,M04,M05,M06,M07,M08,M09,M10,M11,M12']
+    for year in years:
+        cells = [str(year)]
+        for month in range(1, 13):
+            value = rets.get((year, month))
+            cells.append('' if value is None else _fmt_pct(value))
+        lines.append(','.join(cells))
+    return '\n'.join(lines) + '\n'
+
+
+def _patch_monthly(path: Path, nav) -> bool:
+    """Rewrite every month from the equity curve. A closed month is not frozen.
+
+    The previous refresh wrote only the in-progress month. A mid-month cell
+    then stayed after the month ended, so the heatmap disagreed with the curve.
+    Returns True when the file text changed.
+    """
+    text = _monthly_csv_text(nav)
+    previous = path.read_text(encoding='utf-8') if path.is_file() else ''
+    if previous == text:
+        return False
+    _atomic_text(path, text)
+    return True
 
 
 def _patch_yearly(path: Path, equity, vegas, qqq) -> None:
@@ -786,9 +796,11 @@ def refresh_signal(directory=None, market=None, now=None):
     before = _snapshot(stored, equity)
     if len(new_index) == 0:
         repaired = _ensure_history(directory, stored, generated_at)
-        before['changed'] = repaired
+        monthly_rewritten = _patch_monthly(directory / 'monthly_returns.csv', equity['equity'])
+        before['changed'] = bool(repaired or monthly_rewritten)
         before['after'] = before['before']
         before['history_repaired'] = repaired
+        before['monthly_rewritten'] = monthly_rewritten
         _refresh_shadow_pack(directory, moment)
         return before
 

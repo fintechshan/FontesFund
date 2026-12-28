@@ -221,6 +221,70 @@ def _check(name, problems, *, threshold, location, remedy, pack):
     }
 
 
+def monthly_curve_problems(directory: Path):
+    """FAIL when a stored Vegas month is not the equity curve's month-end change."""
+    from scripts.refresh_qqq_vegas_signal import _month_returns
+
+    equity_path = directory / 'equity_curve.csv'
+    monthly_path = directory / 'monthly_returns.csv'
+    if not equity_path.is_file():
+        return [('FAIL', 'equity_curve.csv is missing, so the monthly heatmap cannot follow the curve.')]
+    if not monthly_path.is_file():
+        return [('FAIL', 'monthly_returns.csv is missing.')]
+    try:
+        equity = pd.read_csv(equity_path, parse_dates=['date']).set_index('date').sort_index()
+        monthly = pd.read_csv(monthly_path)
+    except (OSError, UnicodeError, ValueError, KeyError, pd.errors.ParserError):
+        return [('FAIL', 'equity_curve.csv or monthly_returns.csv could not be read.')]
+    if 'equity' not in equity.columns:
+        return [('FAIL', 'equity_curve.csv has no equity column.')]
+    expected = _month_returns(equity['equity'])
+    stored = {}
+    if 'year' not in monthly.columns:
+        return [('FAIL', 'monthly_returns.csv has no year column.')]
+    for record in monthly.to_dict(orient='records'):
+        try:
+            year = int(record.get('year'))
+        except (TypeError, ValueError):
+            continue
+        for month in range(1, 13):
+            raw = record.get(f'M{month:02d}')
+            if raw is None or (isinstance(raw, float) and pd.isna(raw)) or str(raw).strip() == '':
+                continue
+            try:
+                stored[(year, month)] = float(raw)
+            except (TypeError, ValueError):
+                return [('FAIL', f'monthly_returns.csv {year}-{month:02d} is not a number.')]
+    problems = []
+    missing = [key for key in expected if key not in stored]
+    extra = [key for key in stored if key not in expected]
+    if missing:
+        year, month = missing[0]
+        problems.append(('FAIL', f'monthly_returns.csv is missing {year}-{month:02d}.'))
+    if extra:
+        year, month = extra[0]
+        problems.append(('FAIL', f'monthly_returns.csv has {year}-{month:02d}, which the equity curve does not.'))
+    # Stored cells are rounded to 0.01 percentage point. A partial-month freeze
+    # is percentage points away, not a rounding gap.
+    tol = 0.02
+    worst = None
+    for key, curve_pct in expected.items():
+        if key not in stored:
+            continue
+        gap = abs(stored[key] - float(curve_pct))
+        if worst is None or gap > worst[0]:
+            worst = (gap, key, stored[key], float(curve_pct))
+        if gap > tol:
+            year, month = key
+            problems.append((
+                'FAIL',
+                f'monthly_returns.csv {year}-{month:02d} is {stored[key]:.2f}%, '
+                f'equity curve month-end change is {float(curve_pct):.2f}%.',
+            ))
+            break
+    return problems
+
+
 def _vegas_pack(root: Path):
     directory = root / 'data' / 'qqq_vegas'
     signal = _indexed_signal(pd.read_csv(directory / 'daily_signal.csv') if (directory / 'daily_signal.csv').is_file() else pd.DataFrame())
@@ -259,9 +323,10 @@ def _vegas_pack(root: Path):
         source = ''
     problems.extend(refresh_path_problems(
         source,
-        ('_sync_rebalances(', 'last_rebalance'),
+        ('_sync_rebalances(', 'last_rebalance', '_patch_monthly('),
         label='scripts/refresh_qqq_vegas_signal.py',
     ))
+    problems.extend(monthly_curve_problems(directory))
     if not any(level == 'FAIL' for level, _message in problems):
         session = next(iter(present.values())).isoformat() if present else 'n/a'
         last = current.get('last_rebalance') if isinstance(current.get('last_rebalance'), dict) else {}
@@ -273,9 +338,9 @@ def _vegas_pack(root: Path):
     return _check(
         'QQQ Vegas book',
         problems,
-        threshold='as_of, daily_signal, equity, and summary are one session; rebalances match pos changes; refresh writes both',
+        threshold='as_of, daily_signal, equity, and summary are one session; rebalances match pos changes; monthly cells match the equity curve',
         location='data/qqq_vegas',
-        remedy='Run scripts/refresh_qqq_vegas_signal.py. It extends the sleeve and rewrites rebalances.csv and last_rebalance from pos.',
+        remedy='Run scripts/refresh_qqq_vegas_signal.py. It extends the sleeve, rewrites monthly_returns.csv from the equity curve, and rewrites rebalances.csv and last_rebalance from pos.',
         pack='qqq_vegas',
     )
 
