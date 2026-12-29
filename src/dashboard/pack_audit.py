@@ -434,18 +434,17 @@ def _cdn_pack(root: Path):
         source = ''
     problems.extend(refresh_path_problems(
         source,
-        ('cdn_equity_curve.csv', 'cdn_monthly_returns.csv', 'cdn_strategy_config.json'),
+        ('cdn_equity_curve.csv', 'cdn_monthly_returns.csv', 'cdn_strategy_config.json', 'cdn_rebalances.csv'),
         label='scripts/run_cdn_backtest.py',
     ))
     if not any(level == 'FAIL' for level, _message in problems):
         problems.append((
             'PASS',
-            f'CDN regime book equity ends {equity_end.isoformat()} and config as_of is {as_of.isoformat()}. '
-            'run_cdn_backtest.py rewrites the curve, the monthly file, and the config together. '
-            'There is no separate rebalance table.',
+            f'CDN monthly 200MA book equity ends {equity_end.isoformat()} and config as_of is {as_of.isoformat()}. '
+            'run_cdn_backtest.py rewrites the curve, the monthly file, the rebalance log, and the config together.',
         ))
     return _check(
-        'CDN regime book',
+        'CDN monthly 200MA book',
         problems,
         threshold='Config as_of is the equity session or the refresh stamp within 4 days after it; one script writes the book',
         location='data/backtest_results/cdn_equity_curve.csv, cdn_strategy_config.json',

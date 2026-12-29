@@ -125,7 +125,7 @@ class ChartLegendLayoutTests(unittest.TestCase):
         growth = []
         for graph in _graphs(tab):
             names = [getattr(t, 'name', '') or '' for t in graph.figure.data]
-            if any(name.startswith('CDN Portfolio B') or name.startswith('US targeted') for name in names):
+            if any(name.startswith('CDN Monthly 200MA') or name.startswith('US targeted') for name in names):
                 growth.append(graph.figure)
         self.assertEqual(len(growth), 1)
         fig = growth[0]
@@ -133,14 +133,14 @@ class ChartLegendLayoutTests(unittest.TestCase):
         self.assertNotIn('Bold US line', fig.layout.title.text or '')
         joined = ' '.join(getattr(t, 'name', '') or '' for t in fig.data)
         self.assertIn('US targeted fix (CPI+1 / GDP+4, no month-end look-ahead)', joined)
-        self.assertIn('CDN Portfolio B (CAD — TSX production, no extra-month series)', joined)
+        self.assertIn('CDN Monthly 200MA 40/35/10/15 (CAD)', joined)
         by_name = {t.name: t.line.color for t in fig.data}
         self.assertEqual(
             by_name['US targeted fix (CPI+1 / GDP+4, no month-end look-ahead)'],
             '#00d97e',
         )
         self.assertEqual(
-            by_name['CDN Portfolio B (CAD — TSX production, no extra-month series)'],
+            by_name['CDN Monthly 200MA 40/35/10/15 (CAD)'],
             '#f5a623',
         )
 

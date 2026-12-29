@@ -139,17 +139,24 @@ curve, and the monthly file. `run_backtest.py` runs the same check and exits
 3 on a failure, so `/tasks/refresh` does not upload a split series. Targets remain 16% CAGR, max drawdown under 14.8%, Sharpe
 1.2. Whether the latest run meets them is the CSV’s job, not a sentence in this file.
 
-**CDN:** cards stay the targeted TSX book (CPI+1 / GDP+4, VFV.TO momentum lagged one
-month — the same publication rule as US path B, not a more optimistic calendar).
-`scripts/run_cdn_backtest.py` also writes path A (lookahead), unlagged, the extra month,
-and path C (vintage, when the release table loads) to `cdn_lag_honesty.csv`. Those rows
-are auditor comparisons. They are not the CDN cards. The monthly heatmap pairs
+**CDN:** cards are the Monthly 200MA 40/35/10/15 book
+(`XIU.TO` 40%, `VFV.TO` 35%, `CGL-C.TO` 10%, cash 15%). Live cash is `CBIL.TO`.
+The historical cash leg is `CMR.TO` on and before `CBIL.TO`'s first close
+(2023-04-14) and `CBIL.TO` after that date. `XIU.TO` and `VFV.TO` are cut in
+half when the month-end close is below the 200-day SMA; `CGL-C.TO` is not
+trend-filtered. The signal is the last TSX session of the month and the
+rebalance is the next session's close. The published sample starts on
+2012-11-08, `VFV.TO`'s first close, with no earlier padding.
+`scripts/run_cdn_backtest.py` writes the curve, the monthly file, the
+rebalance log, and the config together. The monthly heatmap pairs
 **Strategy | TSX60 | S&P500**. TSX60 is XIU.TO. S&P500 is the same ``S&P 500``
 column the US heatmap reads from ``all_equity_curves.csv`` (SPY total return),
-clipped to the CDN sample. Auditor checks CDN price and curve freshness, backtest consistency, that
-heatmap, the targeted clock, and paths A/B/C. A missing CDN series fails the check. It
-is not skipped. The US column and the bold US curve on the CDN tab follow the targeted
-fix when the US series is loaded. The dotted curve is the old month-end look-ahead path.
+clipped to the CDN sample. Auditor checks CDN price and curve freshness, backtest
+consistency, that heatmap, the 200MA rules, and the 2012-11-08 sample start. A
+missing CDN series fails the check. It is not skipped. The US column and the
+bold US curve on the CDN tab follow the targeted fix when the US series is
+loaded. The dotted curve is the old month-end look-ahead path. US Path A/B/C
+are unchanged.
 
 > **Historical — 8-ETF v5.1 (do not quote as current).** Sleeve was QQQ, SOXX, SPY,
 > SPYI, TLT, GLD, DBMF, URA. Honest lagged headline through 2026-06-26 was
@@ -333,6 +340,8 @@ and cannot reach the local TWS socket, the bridge is a **snapshot file**:
 |---|---|
 | `src/backtester/engine.py` | `run_optimized_regime_backtest` = **production strategy** |
 | `src/backtester/regime_clock.py` | Targeted clock (default), look-ahead / unlagged / auditor / first-release vintage |
+| `src/backtester/cdn_monthly.py` | CDN Monthly 200MA 40/35/10/15 engine, strict T+1 |
+| `scripts/run_cdn_backtest.py` | CDN monthly 200MA backtest and TSX price refresh |
 | `scripts/ab_vintage.py` | A/B/C, common inception, coverage, publication-lag percentiles |
 | `src/backtester/daily_overlay.py` | Live notionals from the engine’s last-day overlay |
 | `src/backtester/overlay_cost_ledger.py` | Read-only final-position turnover diagnostic. Not a weight input |

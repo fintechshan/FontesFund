@@ -1,69 +1,52 @@
 """
 config/cdn_regime_rules.py
 ==========================
-Canadian ETF Portfolio (6-ETF, CAD) -- Portfolio B.
-VFV.TO is unhedged S&P 500 (USD/CAD is in that sleeve). ZQQ.TO is CAD-hedged
-Nasdaq-100. This book does not hold unhedged ZNQ.TO.
+Canadian ETF Portfolio (CAD, TSX) — Monthly 200MA 40/35/10/15.
 
-Universe B: ZQQ.TO, VFV.TO, ZEB.TO, XBB.TO, CGL-C.TO, XGD.TO
-  ZQQ.TO   -- BMO Nasdaq 100 Equity Hedged to CAD -- tech/AI growth, currency-hedged
-  VFV.TO   -- Vanguard S&P 500 Index ETF (Unhedged CAD) -- core US equity + FX alpha
-  ZEB.TO   -- BMO Equal Weight Banks ETF -- Cdn banks income & dividend sleeve
-  XBB.TO   -- iShares Core Canadian Bond Index -- bond/deflation sleeve
-  CGL-C.TO -- iShares Gold Bullion ETF (CAD) -- gold/tail-risk crisis hedge
-  XGD.TO   -- iShares S&P/TSX Global Gold Index -- gold miners / inflation spike
+This book is not the US Merrill sleeve and it is not the old 6-ETF
+Portfolio B regime book. Base weights:
+
+  XIU.TO    40%  S&P/TSX 60
+  VFV.TO    35%  S&P 500, unhedged CAD
+  CGL-C.TO  10%  gold bullion, CAD (not trend-filtered)
+  cash      15%  CBIL.TO live; historical backtests use CMR.TO on and
+                 before CBIL.TO's first valid close (2023-04-14) and
+                 CBIL.TO strictly after that date
+
+XIU.TO and VFV.TO are cut in half when that name's adjusted close is
+below its 200-day SMA at the last TSX session of the month. The freed
+weight moves to the cash leg. CGL-C.TO stays at 10%.
 
 The published curve is ``data/backtest_results/cdn_equity_curve.csv``.
-Sleeves that have not listed yet are dropped and the rest renormalized, so
-the file can open before every name exists. It is not a 20-year sample.
-The last run's CAGR, drawdown, and Sharpe are
+The common sample starts on 2012-11-08, VFV.TO's first close. There is
+no flat padding before that date. Last-run metrics live in
 ``data/backtest_results/cdn_comparison.csv``. Do not copy those figures here.
-The clock is the US targeted fix (CPI+1 / GDP+4 once, then
-lag_vix_and_momentum_one_month: shift(1) on VIX and VFV.TO momentum only).
 """
 
-# -- Regime allocations (weights must sum to 1.0) -------------------------
-CDN_REGIME_WEIGHTS = {
-    "goldilocks": {
-        "ZQQ.TO":   0.35,   # Nasdaq 100 tech/AI engine
-        "VFV.TO":   0.25,   # S&P 500 core equity (unhedged)
-        "ZEB.TO":   0.20,   # Cdn banks income & quality
-        "XBB.TO":   0.08,   # Cdn bonds buffer
-        "CGL-C.TO": 0.07,   # Gold tail hedge
-        "XGD.TO":   0.05,   # Gold miners
-    },
-    "reflation": {
-        "ZQQ.TO":   0.20,
-        "VFV.TO":   0.20,
-        "ZEB.TO":   0.15,
-        "XBB.TO":   0.05,
-        "CGL-C.TO": 0.20,   # Gold surges in reflation
-        "XGD.TO":   0.20,   # Miners amplify gold move
-    },
-    "stagflation": {
-        "ZQQ.TO":   0.05,
-        "VFV.TO":   0.10,
-        "ZEB.TO":   0.10,
-        "XBB.TO":   0.20,
-        "CGL-C.TO": 0.35,   # Gold primary hedge
-        "XGD.TO":   0.20,
-    },
-    "deflation": {
-        "ZQQ.TO":   0.05,
-        "VFV.TO":   0.05,
-        "ZEB.TO":   0.05,
-        "XBB.TO":   0.50,   # Bonds dominate deflation
-        "CGL-C.TO": 0.20,
-        "XGD.TO":   0.15,
-    },
+CDN_BASE_WEIGHTS = {
+    "XIU.TO": 0.40,
+    "VFV.TO": 0.35,
+    "CGL-C.TO": 0.10,
+    "CASH": 0.15,
 }
 
-# Runtime validation
-for _regime, _weights in CDN_REGIME_WEIGHTS.items():
-    _s = round(sum(_weights.values()), 10)
-    assert _s == 1.0, f"CDN regime {_regime!r} weights sum to {_s}, not 1.0"
+CDN_TREND_TICKERS = ("XIU.TO", "VFV.TO")
+CDN_CASH_LIVE = "CBIL.TO"
+CDN_CASH_HISTORY = "CMR.TO"
+CDN_CBIL_FIRST_CLOSE = "2023-04-14"
+CDN_SAMPLE_START = "2012-11-08"
+CDN_SMA_WINDOW = 200
+CDN_COST_BPS = 5.0
+CDN_RISK_FREE = 0.025
 
-CDN_UNIVERSE  = list(CDN_REGIME_WEIGHTS["goldilocks"].keys())
-CDN_VERSION   = "v2 (Portfolio B)"
-CDN_AB_WINNER = "Portfolio B"
+CDN_PRICE_TICKERS = ["XIU.TO", "VFV.TO", "CGL-C.TO", "CBIL.TO", "CMR.TO"]
+CDN_LIVE_TICKERS = ["XIU.TO", "VFV.TO", "CGL-C.TO", "CBIL.TO"]
 
+# Price download universe. Includes both cash ETFs so the historical splice
+# and the live CBIL target can be built from one cache.
+CDN_UNIVERSE = list(CDN_PRICE_TICKERS)
+CDN_VERSION = "Monthly 200MA 40/35/10/15"
+CDN_AB_WINNER = "CDN Monthly 200MA 40/35/10/15"
+
+_s = round(sum(CDN_BASE_WEIGHTS.values()), 10)
+assert _s == 1.0, f"CDN base weights sum to {_s}, not 1.0"

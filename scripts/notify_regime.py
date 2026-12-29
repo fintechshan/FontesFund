@@ -88,8 +88,8 @@ AUDIT_FINGERPRINT_PREFIX = 'audit-fingerprint:'
 # 风险姿态一行。未列入的标的不会被静默丢掉：建议清单仍按全部差额生成。
 US_EQUITY = ('QQQ', 'SOXX', 'SPY', 'AIPO')
 US_DEFENSIVE = ('IEF', 'GLD', 'DBMF')
-CDN_EQUITY = ('ZQQ.TO', 'VFV.TO', 'ZEB.TO', 'XGD.TO')
-CDN_DEFENSIVE = ('XBB.TO', 'CGL-C.TO')
+CDN_EQUITY = ('XIU.TO', 'VFV.TO')
+CDN_DEFENSIVE = ('CGL-C.TO', 'CBIL.TO')
 POSTURE_BASKETS = {
     'US': (US_EQUITY, US_DEFENSIVE),
     'CDN': (CDN_EQUITY, CDN_DEFENSIVE),
@@ -261,7 +261,37 @@ def compute_state(macro: dict, price: pd.DataFrame) -> dict:
         'spy_momentum': _num((cur or {}).get('spy_momentum'), 4),
         'price_asof': asof_txt,
         'checked_at': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
+        'cdn': cdn_notify_state(),
     }
+
+
+def cdn_notify_state() -> dict:
+    """Live CDN monthly 200MA targets. Missing prices fall back to the published config."""
+    try:
+        from src.backtester.cdn_clock import live_cdn_state, load_cdn_prices
+        import json
+        from src.backtester.cdn_clock import CDN_CONFIG
+        meta = {}
+        if CDN_CONFIG.exists():
+            meta = json.loads(CDN_CONFIG.read_text())
+        live = live_cdn_state(load_cdn_prices(), meta)
+        weights = {k: float(v) for k, v in (live.get('weights') or {}).items()}
+        signals = live.get('signals') or {}
+        return {
+            'weights': weights,
+            'month_end': live.get('month_end'),
+            'as_of': live.get('as_of'),
+            'xiu_below': bool((signals.get('XIU.TO') or {}).get('below')),
+            'vfv_below': bool((signals.get('VFV.TO') or {}).get('below')),
+        }
+    except Exception:
+        return {
+            'weights': {'XIU.TO': 0.40, 'VFV.TO': 0.35, 'CGL-C.TO': 0.10, 'CBIL.TO': 0.15},
+            'month_end': None,
+            'as_of': None,
+            'xiu_below': False,
+            'vfv_below': False,
+        }
 
 
 def _normalize_index(obj):
@@ -334,6 +364,10 @@ def classify_change(prev, cur: dict, force: bool = False) -> tuple[str, dict]:
             f"**{cur['vix_band']} {cur['vix_band_name']}**"
             f"（VIX {prev.get('vix', '?')} → {cur['vix']}）"
         )
+    prev_cdn = (prev.get('cdn') or {}).get('weights') or {}
+    cur_cdn = (cur.get('cdn') or {}).get('weights') or {}
+    if prev_cdn and cur_cdn and needs_rebalance(prev_cdn, cur_cdn):
+        reasons['cdn'] = 'CDN 月度 200MA 目标权重变化'
     # First time the scorecard is stored is a baseline, not an edge.
     if isinstance(prev.get('risk_flags'), dict) and isinstance(cur.get('risk_flags'), dict):
         risen = rising_flag_ids(prev.get('risk_flags'), cur.get('risk_flags'))
@@ -572,9 +606,9 @@ def book_weights(regime: str) -> tuple[dict, list]:
     except ImportError:
         missing.append('US')
     try:
-        from config.cdn_regime_rules import CDN_REGIME_WEIGHTS
-        out['CDN'] = dict(CDN_REGIME_WEIGHTS.get(regime, {}))
-    except ImportError:
+        live = cdn_notify_state()
+        out['CDN'] = dict(live.get('weights') or {})
+    except Exception:
         missing.append('CDN')
     return out, missing
 
@@ -660,7 +694,7 @@ def weight_table(old_regime, new_regime: str) -> str:
     old_w, _old_missing = book_weights(old_regime) if old_regime else ({}, [])
     labels = {
         'US': 'US 目标权重（REGIME_WEIGHTS）',
-        'CDN': 'CDN 目标权重（CDN_REGIME_WEIGHTS）',
+        'CDN': 'CDN 目标权重（Monthly 200MA 40/35/10/15）',
     }
     for book in ('US', 'CDN'):
         if book in missing:
@@ -707,7 +741,7 @@ def holdings_section(regime: str) -> str:
     books, missing = book_weights(regime)
     labels = {
         'US': 'US 目标仓位（REGIME_WEIGHTS）',
-        'CDN': 'CDN 目标仓位（CDN_REGIME_WEIGHTS）',
+        'CDN': 'CDN 目标仓位（Monthly 200MA 40/35/10/15）',
     }
     for book in ('US', 'CDN'):
         lines.append('')
@@ -731,8 +765,22 @@ def holdings_section(regime: str) -> str:
         gap = 1.0 - sum(float(value) for value in weights.values())
         if abs(gap) < 1e-9:
             gap = 0.0
-        lines.append(f'| 现金 | {format_pct(gap)} |')
+        if book == 'CDN' and 'CBIL.TO' in weights:
+            lines.append('现金腿是 CBIL.TO，已列入上表。')
+            cdn = cur_cdn_status()
+            xiu = '低于' if cdn.get('xiu_below') else '高于'
+            vfv = '低于' if cdn.get('vfv_below') else '高于'
+            lines.append(
+                f"200MA 状态（月结 {cdn.get('month_end') or 'n/a'}）："
+                f"XIU.TO {xiu} SMA200；VFV.TO {vfv} SMA200。"
+            )
+        else:
+            lines.append(f'| 现金 | {format_pct(gap)} |')
     return '\n'.join(lines)
+
+
+def cur_cdn_status() -> dict:
+    return cdn_notify_state()
 
 
 def _rebalance_flag(old_regime, new_regime: str) -> tuple[str, dict]:
@@ -834,6 +882,8 @@ def silent_freshness_update(prev, cur: dict) -> dict | None:
         updated['checked_at'] = cur['checked_at']
     if isinstance(cur.get('risk_flags'), dict):
         updated['risk_flags'] = cur['risk_flags']
+    if isinstance(cur.get('cdn'), dict):
+        updated['cdn'] = cur['cdn']
     if 'last_delivery' in prev:
         updated['last_delivery'] = prev['last_delivery']
     return updated
@@ -895,6 +945,8 @@ def build_message(prev, cur: dict, reasons: dict) -> tuple[str, str]:
         title = f"[调仓] {old_regime or '?'} → {cur['regime']}（{cur['price_asof']}）"
     elif 'vix' in reasons:
         title = f"[风险档位] VIX {cur['vix']} → {cur['vix_band_name']}（{cur['price_asof']}）"
+    elif 'cdn' in reasons:
+        title = f"[CDN调仓] 月度 200MA（{cur['price_asof']}）"
     elif 'risk_flags' in reasons:
         as_of = (cur.get('risk_flags') or {}).get('as_of') or cur.get('price_asof')
         title = f"[风险旗] {reasons['risk_flags']} ON（{as_of}）"
@@ -930,6 +982,15 @@ def build_message(prev, cur: dict, reasons: dict) -> tuple[str, str]:
             '**需要调仓：否**（试发或首次基线，没有上一档可比）',
             '下面是当前目标权重，供对照。这不是一笔已发生的调仓差额。',
             weight_table(None, cur['regime']),
+        ]
+    elif 'cdn' in reasons:
+        body = [
+            '### 组合变化',
+            f"象限未变：**{cur['regime']}**。US 目标权重不变。",
+            '**CDN 月度 200MA 目标权重已变。** 信号在上月最后一个交易日收盘，下一交易日收盘执行。',
+            '**需要调仓：是**',
+            weight_table(None, cur['regime']),
+            holdings_section(cur['regime']),
         ]
     elif 'risk_flags' in reasons:
         body = []
@@ -1363,6 +1424,22 @@ def refresh_caches() -> None:
         f"已刷新宏观与 SPY：VIX {len(macro['vix'])} 点，"
         f"价格截至 {last_price.date()}（目录 {dest}）"
     )
+    refresh_cdn_prices(dest)
+
+
+def refresh_cdn_prices(dest: Path | None = None) -> None:
+    """Download the CDN monthly 200MA universe. Failure does not block the US notify."""
+    dest = Path(dest) if dest is not None else cache_dir()
+    try:
+        from scripts.run_cdn_backtest import load_cdn_price_frame
+        frame = load_cdn_price_frame(cache_path=dest / 'cdn_price_data.csv', force=True)
+        missing = [t for t in ('XIU.TO', 'VFV.TO', 'CGL-C.TO', 'CBIL.TO', 'CMR.TO') if t not in frame.columns]
+        if missing:
+            _warn('CDN 行情缺少 ' + ', '.join(missing))
+        else:
+            print(f"已刷新 CDN 行情：截至 {pd.Timestamp(frame.index.max()).date()}（{', '.join(frame.columns)}）")
+    except Exception as exc:  # noqa: BLE001
+        _warn(f'CDN 行情刷新失败：{exc}')
 
 
 def _github(method: str, url: str, token: str, payload: dict | None = None):

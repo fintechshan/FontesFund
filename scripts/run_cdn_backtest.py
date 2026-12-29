@@ -1,30 +1,20 @@
 """
 scripts/run_cdn_backtest.py
 ===========================
-Canadian ETF Regime Strategy (6-ETF Portfolio B) Backtest Engine.
+Canadian Monthly 200MA 40/35/10/15 backtest.
 
-Canadian Portfolio B (6 ETFs). The published numbers live in
-``data/backtest_results/cdn_comparison.csv`` after this script runs. Do not
-copy a CAGR into this file.
-
-ZQQ.TO is CAD-hedged Nasdaq-100; VFV.TO is unhedged. The book does not hold ZNQ.TO.
-Names that have not listed yet are dropped and the sleeve is renormalized.
-
-Regime clock matches the US targeted fix: CPI +1 month and GDP +4 months,
-applied once. VIX monthly mean and 12-month momentum then take
-``lag_vix_and_momentum_one_month`` (``shift(1)`` on those two series only).
-Momentum is VFV.TO, not SPY. The extra month is stored for the auditor only.
-
-The published curve is path B (targeted). Path A, path C, the unlagged
-diagnostic, and the extra month are written to ``cdn_lag_honesty.csv`` for
-the auditor. They are not the CDN cards.
+Universe: XIU.TO 40%, VFV.TO 35%, CGL-C.TO 10%, cash 15%.
+Cash is CMR.TO on and before CBIL.TO's first close, then CBIL.TO.
+XIU.TO and VFV.TO are cut in half below their 200-day SMA at month-end.
+Execution is strict T+1. Costs are 5 bp one-way. The sample starts
+2012-11-08, VFV.TO's first close, with no pre-VFV padding.
 
 Outputs:
   data/backtest_results/cdn_equity_curve.csv
   data/backtest_results/cdn_monthly_returns.csv
   data/backtest_results/cdn_comparison.csv
   data/backtest_results/cdn_strategy_config.json
-  data/backtest_results/cdn_lag_honesty.csv
+  data/backtest_results/cdn_rebalances.csv
   data/backtest_results/cdn_benchmark_xiu.csv
 """
 
@@ -37,23 +27,30 @@ sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
 import json
-import pickle
 import pandas as pd
 
 from src.backtester.cdn_clock import (
     CDN_BENCHMARK,
     CDN_BENCHMARK_TICKER,
-    CDN_HONESTY,
-    classify_cdn_regimes,
-    honesty_frame,
-    run_cdn_honesty_paths,
+    CDN_REBALANCES,
 )
-from src.backtester.regime_clock import MODE_TARGETED
-from config.cdn_regime_rules import CDN_AB_WINNER, CDN_REGIME_WEIGHTS, CDN_UNIVERSE, CDN_VERSION
+from src.backtester.cdn_monthly import live_allocation, run_cdn_monthly_backtest
+from config.cdn_regime_rules import (
+    CDN_AB_WINNER,
+    CDN_BASE_WEIGHTS,
+    CDN_CASH_LIVE,
+    CDN_COST_BPS,
+    CDN_PRICE_TICKERS,
+    CDN_RISK_FREE,
+    CDN_SAMPLE_START,
+    CDN_SMA_WINDOW,
+    CDN_UNIVERSE,
+    CDN_VERSION,
+)
 
 
 def cdn_prices_need_refresh(path, today=None, force=None) -> bool:
-    """True when the TSX cache is missing or its last print is before ``today``.
+    """True when the TSX cache is missing, stale, or lacks a required ticker.
 
     ``FORCE_REFRESH=1`` (the Cloud Scheduler path) always re-downloads. A GCS
     pull stamps a fresh mtime on a file whose last row can still be weeks old,
@@ -71,6 +68,9 @@ def cdn_prices_need_refresh(path, today=None, force=None) -> bool:
     except Exception:
         return True
     if frame.empty:
+        return True
+    missing = [ticker for ticker in CDN_PRICE_TICKERS if ticker not in frame.columns]
+    if missing:
         return True
     last = pd.Timestamp(frame.index.max())
     if getattr(last, 'tzinfo', None) is not None:
@@ -109,7 +109,7 @@ def _read_cdn_cache(path: Path) -> pd.DataFrame:
 def _download_cdn_prices() -> pd.DataFrame:
     import yfinance as yf
     raw = yf.download(
-        list(CDN_UNIVERSE), start='2012-01-01', auto_adjust=True, progress=False, threads=False,
+        list(CDN_UNIVERSE), start='2011-01-01', auto_adjust=True, progress=False, threads=False,
     )
     if raw is None or getattr(raw, 'empty', True):
         return pd.DataFrame()
@@ -148,6 +148,12 @@ def load_cdn_price_frame(cache_path=None, today=None, force=None) -> pd.DataFram
         return existing
     merged = fresh if existing.empty else fresh.combine_first(existing)
     merged = _coerce_cdn_prices(merged)
+    missing = [ticker for ticker in CDN_PRICE_TICKERS if ticker not in merged.columns or merged[ticker].dropna().empty]
+    if missing:
+        print(f'CDN download is missing {missing}.')
+        if existing.empty or any(ticker not in existing.columns for ticker in CDN_PRICE_TICKERS):
+            if existing.empty:
+                raise RuntimeError(f'CDN price download is missing {missing} and there is no previous cache.')
     if len(merged) < 100:
         print(f'CDN download returned {len(merged)} rows; keeping the previous cache.')
         if existing.empty:
@@ -166,44 +172,20 @@ def load_cdn_price_frame(cache_path=None, today=None, force=None) -> pd.DataFram
 
 
 def load_data():
-    """Load Canadian ETF prices and macro data."""
-    macro_cache = ROOT / 'data' / 'cache' / 'macro_data.pkl'
+    """Load Canadian ETF prices. The monthly 200MA book does not use the US macro cache."""
     cdn_px = load_cdn_price_frame()
     if cdn_px.empty:
         raise FileNotFoundError('CDN price cache is empty.')
-
-    cdn_px = cdn_px.ffill()
-
-    if macro_cache.exists():
-        with open(macro_cache, 'rb') as f:
-            macro = pickle.load(f)
-    else:
-        raise FileNotFoundError(f"Macro data cache not found at {macro_cache}")
-
-    return cdn_px, macro
-
-
-def classify_regimes(macro, price_data, momentum_ticker='VFV.TO', mode=MODE_TARGETED):
-    """Canadian regimes on the shared clock.
-
-    The default mode is targeted: CPI +1 and GDP +4 once, then
-    ``lag_vix_and_momentum_one_month`` on VIX and ``momentum_ticker``
-    (VFV.TO). ``lookahead`` keeps the publication lag but stamps VIX and
-    momentum in the same month. That path is not the published book.
-    """
-    history, _current, _info = classify_cdn_regimes(
-        macro, price_data, momentum_ticker=momentum_ticker, mode=mode,
-    )
-    return history
+    return cdn_px
 
 
 def refresh_xiu_benchmark():
-    """Adjusted close of XIU.TO, the S&P/TSX 60 proxy. Not a sleeve holding."""
+    """Adjusted close of XIU.TO, the S&P/TSX 60 proxy and a 40% sleeve holding."""
     dest = CDN_BENCHMARK
     dest.parent.mkdir(parents=True, exist_ok=True)
     try:
         import yfinance as yf
-        raw = yf.download(CDN_BENCHMARK_TICKER, start='2011-12-01', auto_adjust=True, progress=False)
+        raw = yf.download(CDN_BENCHMARK_TICKER, start='2011-01-01', auto_adjust=True, progress=False)
         px = raw['Close'] if isinstance(raw.columns, pd.MultiIndex) else raw
         if isinstance(px, pd.DataFrame):
             px = px.iloc[:, 0]
@@ -220,27 +202,23 @@ def refresh_xiu_benchmark():
     return dest
 
 
+def _fmt_pct(value, digits=2):
+    return f'{value:.{digits}%}'
+
+
 def run_cdn_backtest():
-    cdn_px, macro = load_data()
+    cdn_px = load_data()
     refresh_xiu_benchmark()
-    regime_history = classify_regimes(macro, cdn_px, momentum_ticker='VFV.TO')
+    missing = [ticker for ticker in CDN_PRICE_TICKERS if ticker not in cdn_px.columns]
+    if missing:
+        raise RuntimeError(f'CDN price cache is missing {missing}')
 
-    print(f"Canadian Backtest Period: {cdn_px.index[0].date()} to {cdn_px.index[-1].date()}")
-    print("Regime Distribution:")
-    for r, cnt in regime_history['regime'].value_counts().items():
-        print(f"  {r:<12}: {cnt} months ({cnt / len(regime_history):.1%})")
+    result = run_cdn_monthly_backtest(cdn_px)
+    live = live_allocation(cdn_px)
 
-    paths = run_cdn_honesty_paths(cdn_px, macro)
-    result = paths.get(MODE_TARGETED)
-    if result is None:
-        raise RuntimeError('CDN targeted path did not run.')
-    honesty = honesty_frame(paths)
-    honesty.to_csv(CDN_HONESTY)
-    print(f'Saved: {CDN_HONESTY}')
-    print(honesty[['cagr', 'max_dd', 'sharpe']].to_string())
-
+    print(f"Canadian Backtest Period: {result.start_date} to {result.end_date}")
     print("\n" + "=" * 60)
-    print(f"CANADIAN REGIME STRATEGY RESULTS ({CDN_VERSION})")
+    print(f"CANADIAN MONTHLY 200MA STRATEGY RESULTS ({CDN_VERSION})")
     print("=" * 60)
     print(f"  CAGR:          {result.annual_return:.2%}")
     print(f"  Volatility:    {result.volatility:.2%}")
@@ -250,28 +228,32 @@ def run_cdn_backtest():
     print(f"  Calmar Ratio:  {result.calmar_ratio:.2f}")
     print(f"  Win Rate:      {result.win_rate:.1%}")
     print(f"  Total Return:  {result.total_return:.2%}")
+    print(f"  Turnover:      {result.turnover_ann:.3f}x")
 
-    # Save artifacts
     out_dir = ROOT / 'data' / 'backtest_results'
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    result.equity_curve.to_csv(out_dir / 'cdn_equity_curve.csv', header=['CDN Regime Strategy'])
+    result.equity_curve.to_csv(out_dir / 'cdn_equity_curve.csv', header=[CDN_AB_WINNER])
     print(f"Saved: {out_dir / 'cdn_equity_curve.csv'}")
 
-    if hasattr(result, 'monthly_returns') and len(result.monthly_returns) > 0:
-        result.monthly_returns.to_csv(out_dir / 'cdn_monthly_returns.csv', header=['CDN Regime Strategy'])
-        print(f"Saved: {out_dir / 'cdn_monthly_returns.csv'}")
+    result.monthly_returns.to_csv(out_dir / 'cdn_monthly_returns.csv', header=[CDN_AB_WINNER])
+    print(f"Saved: {out_dir / 'cdn_monthly_returns.csv'}")
+
+    if result.rebalances is not None and len(result.rebalances):
+        result.rebalances.to_csv(CDN_REBALANCES, index=False)
+        print(f"Saved: {CDN_REBALANCES}")
 
     comp_df = pd.DataFrame([{
         'Strategy': CDN_AB_WINNER,
-        'Annual Return': f'{result.annual_return:.2%}',
-        'Volatility': f'{result.volatility:.2%}',
+        'Annual Return': _fmt_pct(result.annual_return),
+        'Volatility': _fmt_pct(result.volatility),
         'Sharpe Ratio': f'{result.sharpe_ratio:.2f}',
         'Sortino Ratio': f'{result.sortino_ratio:.2f}',
-        'Max Drawdown': f'{result.max_drawdown:.2%}',
+        'Max Drawdown': _fmt_pct(result.max_drawdown),
         'Calmar Ratio': f'{result.calmar_ratio:.2f}',
         'Win Rate': f'{result.win_rate:.1%}',
-        'Total Return': f'{result.total_return:.2%}',
+        'Total Return': _fmt_pct(result.total_return),
+        'Turnover': f'{result.turnover_ann:.3f}x',
         'Winner': 'YES',
     }]).set_index('Strategy')
     comp_df.to_csv(out_dir / 'cdn_comparison.csv')
@@ -279,25 +261,31 @@ def run_cdn_backtest():
 
     cfg_out = {
         'name': CDN_AB_WINNER,
-        'as_of': pd.Timestamp.now().strftime('%Y-%m-%d'),
-        'tickers': CDN_UNIVERSE,
+        'as_of': result.end_date,
+        'tickers': list(CDN_PRICE_TICKERS),
+        'live_tickers': ['XIU.TO', 'VFV.TO', 'CGL-C.TO', CDN_CASH_LIVE],
+        'sample_start': CDN_SAMPLE_START,
         'clock': {
-            'mode': 'targeted',
-            'cpi_lag_months': 1,
-            'gdp_lag_months': 4,
-            'momentum': 'VFV.TO',
-            'same_month_market': False,
-            'publication_lag': True,
+            'mode': 'monthly_200ma',
+            'sma_window': CDN_SMA_WINDOW,
+            'execution': 'strict_t+1',
+            'cost_bps': CDN_COST_BPS,
+            'risk_free': CDN_RISK_FREE,
+            'cash_live': CDN_CASH_LIVE,
+            'cash_history': 'CMR.TO',
+            'cbil_first_close': '2023-04-14',
         },
-        'weights': CDN_REGIME_WEIGHTS,
+        'weights': CDN_BASE_WEIGHTS,
+        'live': live,
         'metrics': {
-            'CAGR': f'{result.annual_return:.2%}',
-            'MaxDD': f'{result.max_drawdown:.2%}',
+            'CAGR': _fmt_pct(result.annual_return),
+            'MaxDD': _fmt_pct(result.max_drawdown),
             'Sharpe': f'{result.sharpe_ratio:.2f}',
-            'Volatility': f'{result.volatility:.2%}',
+            'Volatility': _fmt_pct(result.volatility),
             'Calmar': f'{result.calmar_ratio:.2f}',
             'WinRate': f'{result.win_rate:.1%}',
-            'TotalReturn': f'{result.total_return:.2%}',
+            'TotalReturn': _fmt_pct(result.total_return),
+            'Turnover': f'{result.turnover_ann:.3f}x',
         },
     }
     with open(out_dir / 'cdn_strategy_config.json', 'w') as f:

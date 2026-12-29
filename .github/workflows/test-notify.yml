@@ -39,10 +39,12 @@ on:
       - 'data/weekly_audit_snapshot.json'
       - 'src/dashboard/cdn_audit.py'
       - 'src/backtester/cdn_clock.py'
+      - 'src/backtester/cdn_monthly.py'
       - 'scripts/run_cdn_backtest.py'
       - 'scripts/verify_consistency.py'
       - 'tests/test_cdn_clock.py'
       - 'tests/test_cdn_audit.py'
+      - 'tests/test_cdn_monthly.py'
       - 'tests/test_consistency.py'
       - 'src/dashboard/gcs_sync.py'
       - 'data/risk_flags/flags.json'
@@ -83,10 +85,12 @@ on:
       - 'data/weekly_audit_snapshot.json'
       - 'src/dashboard/cdn_audit.py'
       - 'src/backtester/cdn_clock.py'
+      - 'src/backtester/cdn_monthly.py'
       - 'scripts/run_cdn_backtest.py'
       - 'scripts/verify_consistency.py'
       - 'tests/test_cdn_clock.py'
       - 'tests/test_cdn_audit.py'
+      - 'tests/test_cdn_monthly.py'
       - 'tests/test_consistency.py'
       - 'src/dashboard/gcs_sync.py'
       - 'data/risk_flags/flags.json'
@@ -113,4 +117,4 @@ jobs:
         env:
           PYTHONUTF8: '1'
           PYTHONIOENCODING: utf-8
-        run: python -m unittest tests.test_notify_regime tests.test_risk_flags tests.test_risk_officer tests.test_qqq_vegas_tab tests.test_qqq_vegas_market tests.test_qqq_vegas_audit tests.test_qqq_vegas_signal_refresh tests.test_pack_audit tests.test_cdn_clock tests.test_cdn_audit tests.test_consistency tests.test_backtest_heatmap_spx tests.test_classifier_parity tests.test_backtest_default tests.test_chart_legend_layout tests.test_weekly_audit -v
+        run: python -m unittest tests.test_notify_regime tests.test_risk_flags tests.test_risk_officer tests.test_qqq_vegas_tab tests.test_qqq_vegas_market tests.test_qqq_vegas_audit tests.test_qqq_vegas_signal_refresh tests.test_pack_audit tests.test_cdn_clock tests.test_cdn_audit tests.test_cdn_monthly tests.test_consistency tests.test_backtest_heatmap_spx tests.test_classifier_parity tests.test_backtest_default tests.test_chart_legend_layout tests.test_weekly_audit -v
