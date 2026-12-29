@@ -7,10 +7,10 @@
   "replaces_official_v9": false,
   "emits_live_alerts": false,
   "live_orders": false,
-  "as_of": "2026-12-24",
-  "generated_at": "2026-12-26T06:54:34Z",
+  "as_of": "2026-12-28",
+  "generated_at": "2026-12-29T04:30:34Z",
   "start_date": "1999-01-04",
-  "end_date": "2026-12-24",
+  "end_date": "2026-12-28",
   "confirm_sessions": 2,
   "cost_bps": 4.0,
   "w_qqq": 0.7,
@@ -19,7 +19,7 @@
   "rule_zh": "影子 / 实验：锁定 v9 布尔信号（Vegas 隧道 ∧ 扩窗 Q80）须连续两个收盘同向后，确认状态才翻转。进场和出场都适用。收盘确认，次日持仓（confirmed.shift(1)）。70% QQQ + 30% QLD，空仓为 BIL。没有额外价格带，也没有当日波动例外。不是官方卡，不发实盘提醒。",
   "rule_en": "Shadow / experiment: the locked v9 boolean (Vegas tunnel AND expanding Q80) must print the new state on two consecutive closes before the confirmed state flips. Entry and exit both use that rule. Close confirm, next-session position (confirmed.shift(1)). 70% QQQ + 30% QLD, otherwise BIL. No price band and no same-day volatility exception. Not the official card and not a live alert.",
   "return_model": {
-    "cash_days_observed": 2420,
+    "cash_days_observed": 2421,
     "market_qld_used_for_gaps": true,
     "market_vs_implied_qld_median_abs": 1.6493401110845296e-07,
     "official_long_day_rebuild_max_abs": 6.938893903907228e-18
@@ -42,32 +42,32 @@
     ],
     "full_sample": {
       "official": {
-        "CAGR": 0.146494,
-        "CAGR_pct": 14.65,
+        "CAGR": 0.146442,
+        "CAGR_pct": 14.64,
         "MaxDD": -0.278079,
         "MaxDD_pct": -27.81,
         "MaxDD_Date": "2005-10-28",
         "Sharpe": 0.8277,
-        "Calmar": 0.5268,
+        "Calmar": 0.5266,
         "Vol_pct": 18.65,
         "start": "1999-01-04",
-        "end": "2026-12-24",
-        "n_days": 7038,
-        "final_nav": 45.7747
+        "end": "2026-12-28",
+        "n_days": 7039,
+        "final_nav": 45.7847
       },
       "shadow": {
-        "CAGR": 0.142366,
-        "CAGR_pct": 14.24,
+        "CAGR": 0.142316,
+        "CAGR_pct": 14.23,
         "MaxDD": -0.282375,
         "MaxDD_pct": -28.24,
         "MaxDD_Date": "2010-09-07",
-        "Sharpe": 0.8032,
-        "Calmar": 0.5042,
+        "Sharpe": 0.8031,
+        "Calmar": 0.504,
         "Vol_pct": 18.81,
         "start": "1999-01-04",
-        "end": "2026-12-24",
-        "n_days": 7038,
-        "final_nav": 41.3818
+        "end": "2026-12-28",
+        "n_days": 7039,
+        "final_nav": 41.3909
       }
     },
     "windows": {
@@ -132,15 +132,15 @@
       "2026-11_from_2026-10-30_to_as_of": {
         "official": {
           "start": "2026-10-30",
-          "end": "2026-12-24",
-          "return": 0.0023040396541107455,
-          "return_pct": 0.2304
+          "end": "2026-12-28",
+          "return": 0.002523517546766385,
+          "return_pct": 0.2524
         },
         "shadow": {
           "start": "2026-10-30",
-          "end": "2026-12-24",
-          "return": -0.015778641983964725,
-          "return_pct": -1.5779
+          "end": "2026-12-28",
+          "return": -0.015563126949363126,
+          "return_pct": -1.5563
         }
       }
     }
