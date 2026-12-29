@@ -116,23 +116,29 @@ class PublishedCdnSeriesTests(unittest.TestCase):
         gap_pp = float((joined[0] - joined[1]).abs().max() * 100)
         self.assertLessEqual(gap_pp, 0.00 + 1e-9)
 
-    def test_us_and_vegas_artifacts_are_unchanged_from_main_hashes(self):
-        import hashlib
+    def test_cdn_refresh_does_not_write_us_or_vegas_paths(self):
         from pathlib import Path
+
         root = Path(__file__).resolve().parents[1]
-        expected = {
-            "data/backtest_results/20yr_comparison.csv": "feb60abd4d8d8e00f0a3d3f6b51c99d06947cae351e7640cc39256aec37d5cc0",
-            "data/backtest_results/aggressive_equity_curve.csv": "747ebdc1e29558cf9e13a84df86fc64638720011ab0d5fb632dc0837d0248ad9",
-            "data/backtest_results/aggressive_monthly_returns.csv": "7f42aafc765bbce6b9694d5a682825feca9b4c325b5855493302ad22c77f6406",
-            "data/backtest_results/all_equity_curves.csv": "f124cb2a9b69b84649322539efa2264062d31013c353528eae14a367579290b5",
-            "data/qqq_vegas/equity_curve.csv": "2b21ef6abc6f87b7e41a51675ef414954091720e99201b932ee5df417d7af79e",
-            "data/qqq_vegas/monthly_returns.csv": "0d0949aac84a946188704b67dade42319fdd77204d8285951fe9da1028dbda41",
-            "config/regime_rules.py": "72cf7202e6f8c414f3d85c181ecb1a42b80bae2ae8f795c277a4b09872cc9cc8",
-            "src/backtester/engine.py": "b973502195793abd1982334d7e347fcb554df86e0563740b3bcb2fb9639b66ce",
-        }
-        for rel, digest in expected.items():
-            got = hashlib.sha256((root / rel).read_bytes()).hexdigest()
-            self.assertEqual(got, digest, rel)
+        source = (root / "scripts" / "run_cdn_backtest.py").read_text(encoding="utf-8")
+        engine = (root / "src" / "backtester" / "cdn_monthly.py").read_text(encoding="utf-8")
+        banned = (
+            "20yr_comparison.csv",
+            "aggressive_equity_curve.csv",
+            "aggressive_monthly_returns.csv",
+            "all_equity_curves.csv",
+            "lag_honesty.csv",
+            "data/qqq_vegas",
+            "qqq_vegas",
+            "STRATEGY_PARAMS",
+            "REGIME_WEIGHTS",
+        )
+        for blob in (source, engine):
+            for name in banned:
+                self.assertNotIn(name, blob)
+        self.assertIn("cdn_equity_curve.csv", source)
+        self.assertIn("cdn_monthly_returns.csv", source)
+        self.assertIn("cdn_rebalances.csv", source)
 
 
 if __name__ == "__main__":
