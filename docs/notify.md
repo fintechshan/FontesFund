@@ -4,7 +4,7 @@ Weekday notifier. It opens a GitHub Issue (label `rebalance`) only when the Merr
 
 If a run should have opened that Issue and it did not, the job fails and an audit Issue (title prefix `[审计]`, label `notify-audit`) is opened so the miss is not silent. See [Audit](#audit).
 
-This path is separate from Cloud Run and from `run_backtest.py`. It does not change `REGIME_WEIGHTS`, `CDN_REGIME_WEIGHTS`, or the CPI+1 / GDP+4 lag.
+This path is separate from Cloud Run and from `run_backtest.py`. It does not change `REGIME_WEIGHTS`, the CDN monthly 200MA weights, or the CPI+1 / GDP+4 lag.
 
 ## When an Issue is opened
 
@@ -12,6 +12,7 @@ This path is separate from Cloud Run and from `run_backtest.py`. It does not cha
 |---|---|
 | Regime changes (`goldilocks` / `reflation` / `stagflation` / `deflation`) | Yes. Title `[调仓]`. Headline is old → new, **需要调仓：是/否** (any sleeve moves by ≥ 1%), US and CDN weight deltas, equity-vs-defensive one-liners, and a 减持/增持 list. |
 | Latest VIX crosses 20, 28, 30, or 40, regime unchanged | Yes. Title `[风险档位]`. Says whether the overlay should tighten or ease, and **月中再平衡：不建议**. The sleeve did not change, and the Issue still prints **目标仓位**: current US and CDN model target weights (ticker, %, and cash). |
+| CDN monthly 200MA target weights move by ≥ 1% | Yes. Title `[CDN调仓]`. US regime weights stay as they are. The Issue lists the new CDN targets and the XIU.TO / VFV.TO 200MA status. |
 | First successful run | No. Writes `data/notify_state.json` only. |
 | `workflow_dispatch` with **force** | Yes, even when nothing changed. Title `[测试]`. |
 
@@ -19,9 +20,9 @@ Bands: `0-20` 正常, `20-28` 偏高, `28-30` 开始降敞口, `30-40` 大幅降
 
 The regime is `classify_regimes(..., mode="targeted")` from `src/backtester/regime_clock.py`, the same call the dashboard and `scripts/ibkr_rebalance.py` use. That clock lags CPI by 1 month and GDP by 4 months, then lags the VIX monthly mean and 12-month momentum by one month. A latest VIX print above 30 forces the live label to `deflation`. The email's VIX band is the latest `VIXCLS` print, separate from that monthly mean.
 
-US weights come from `REGIME_WEIGHTS`. CDN weights come from `CDN_REGIME_WEIGHTS` for the same regime. A sleeve change smaller than 1% does not flip **需要调仓** to 是 and is left off the trade list. A VIX-only Issue does not change those weights. It still lists them under **目标仓位** so the current target book can be read from the mail. Cash is the residual to 100% (0% when the sleeve is fully invested). Those rows are model targets, not brokerage fills, and not the daily overlay. QQQ Vegas is a separate sleeve and is not part of this Issue.
+US weights come from `REGIME_WEIGHTS`. CDN weights come from the monthly 200MA book: `XIU.TO`, `VFV.TO`, `CGL-C.TO`, and `CBIL.TO`. A US regime change does not rewrite the CDN targets. A sleeve change smaller than 1% does not flip **需要调仓** to 是 and is left off the trade list. A VIX-only Issue does not change those weights. It still lists them under **目标仓位** so the current target book can be read from the mail. US cash is the residual to 100% (0% when the sleeve is fully invested). CDN cash is the `CBIL.TO` leg. Those rows are model targets, not brokerage fills, and not the daily overlay. QQQ Vegas is a separate sleeve and is not part of this Issue.
 
-US equity in the one-liner is `QQQ+SOXX+SPY+AIPO`; defensive is `IEF+GLD+DBMF`. CDN equity is `ZQQ.TO+VFV.TO+ZEB.TO+XGD.TO`; defensive is `XBB.TO+CGL-C.TO`.
+US equity in the one-liner is `QQQ+SOXX+SPY+AIPO`; defensive is `IEF+GLD+DBMF`. CDN equity is `XIU.TO+VFV.TO`; defensive is `CGL-C.TO+CBIL.TO`.
 
 ## Example Issue
 
@@ -35,7 +36,7 @@ Illustration only. The regime sample is `goldilocks` → `deflation` with VIX al
 **需要调仓：是**（任一标的权重变化达到 1% 为「是」）
 同日 VIX 升档：日频 overlay 另应收紧。目标权重仍按新象限调整。
 **US 风险姿态：** 股票仓 78% → 30%（-48%）；防御仓 22% → 70%（+48%）。股票仓 = QQQ+SOXX+SPY+AIPO；防御仓 = IEF+GLD+DBMF。
-**CDN 风险姿态：** 股票仓 85% → 30%（-55%）；防御仓 15% → 70%（+55%）。股票仓 = ZQQ.TO+VFV.TO+ZEB.TO+XGD.TO；防御仓 = XBB.TO+CGL-C.TO。
+**CDN 风险姿态：** 股票仓 75% → 75%（0%）；防御仓 25% → 25%（0%）。股票仓 = XIU.TO+VFV.TO；防御仓 = CGL-C.TO+CBIL.TO。
 
 **US 目标权重（REGIME_WEIGHTS）**
 
@@ -49,16 +50,14 @@ Illustration only. The regime sample is `goldilocks` → `deflation` with VIX al
 | SOXX | 20% | 3% | -17% |
 | AIPO | 3% | 2% | -1% |
 
-**CDN 目标权重（CDN_REGIME_WEIGHTS）**
+**CDN 目标权重（Monthly 200MA 40/35/10/15）**
 
 | 标的 | 原 | 新 | 变化 |
 |---|---:|---:|---:|
-| XBB.TO | 8% | 50% | +42% |
-| CGL-C.TO | 7% | 20% | +13% |
-| XGD.TO | 5% | 15% | +10% |
-| VFV.TO | 25% | 5% | -20% |
-| ZEB.TO | 20% | 5% | -15% |
-| ZQQ.TO | 35% | 5% | -30% |
+| XIU.TO | 40% | 40% | 0% |
+| VFV.TO | 35% | 35% | 0% |
+| CBIL.TO | 15% | 15% | 0% |
+| CGL-C.TO | 10% | 10% | 0% |
 
 ### 建议操作（目标差额，尚未下单）
 **US**
@@ -70,12 +69,7 @@ Illustration only. The regime sample is `goldilocks` → `deflation` with VIX al
 - 增持 DBMF 4% → 15%（+11%）
 - 增持 GLD 10% → 20%（+10%）
 **CDN**
-- 减持 ZQQ.TO 35% → 5%（-30%）
-- 减持 VFV.TO 25% → 5%（-20%）
-- 减持 ZEB.TO 20% → 5%（-15%）
-- 增持 XBB.TO 8% → 50%（+42%）
-- 增持 CGL-C.TO 7% → 20%（+13%）
-- 增持 XGD.TO 5% → 15%（+10%）
+- 没有达到 1% 的权重变化。
 
 ### 怎么执行
 - 上面是目标权重差额，不是已成交。这封邮件不会下单。
@@ -120,17 +114,15 @@ VIX-only (regime stays `goldilocks`, band `0-20` → `28-30`):
 | AIPO | 3% |
 | 现金 | 0% |
 
-**CDN 目标仓位（CDN_REGIME_WEIGHTS）**
+**CDN 目标仓位（Monthly 200MA 40/35/10/15）**
 
 | 标的 | 目标权重 |
 |---|---:|
-| ZQQ.TO | 35% |
-| VFV.TO | 25% |
-| ZEB.TO | 20% |
-| XBB.TO | 8% |
-| CGL-C.TO | 7% |
-| XGD.TO | 5% |
-| 现金 | 0% |
+| XIU.TO | 40% |
+| VFV.TO | 35% |
+| CBIL.TO | 15% |
+| CGL-C.TO | 10% |
+现金腿是 CBIL.TO，已列入上表。
 
 ### 怎么执行
 - **月中再平衡：不建议。** 观察为主，不改四象限目标权重。

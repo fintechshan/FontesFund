@@ -1,63 +1,74 @@
 {
-  "name": "Portfolio B",
-  "as_of": "2026-11-01",
+  "name": "CDN Monthly 200MA 40/35/10/15",
+  "as_of": "2026-12-24",
   "tickers": [
-    "ZQQ.TO",
+    "XIU.TO",
     "VFV.TO",
-    "ZEB.TO",
-    "XBB.TO",
     "CGL-C.TO",
-    "XGD.TO"
+    "CBIL.TO",
+    "CMR.TO"
   ],
+  "live_tickers": [
+    "XIU.TO",
+    "VFV.TO",
+    "CGL-C.TO",
+    "CBIL.TO"
+  ],
+  "sample_start": "2012-11-08",
   "clock": {
-    "mode": "targeted",
-    "cpi_lag_months": 1,
-    "gdp_lag_months": 4,
-    "momentum": "VFV.TO",
-    "same_month_market": false,
-    "publication_lag": true
+    "mode": "monthly_200ma",
+    "sma_window": 200,
+    "execution": "strict_t+1",
+    "cost_bps": 5.0,
+    "risk_free": 0.025,
+    "cash_live": "CBIL.TO",
+    "cash_history": "CMR.TO",
+    "cbil_first_close": "2023-04-14"
   },
   "weights": {
-    "goldilocks": {
-      "ZQQ.TO": 0.35,
-      "VFV.TO": 0.25,
-      "ZEB.TO": 0.2,
-      "XBB.TO": 0.08,
-      "CGL-C.TO": 0.07,
-      "XGD.TO": 0.05
+    "XIU.TO": 0.4,
+    "VFV.TO": 0.35,
+    "CGL-C.TO": 0.1,
+    "CASH": 0.15
+  },
+  "live": {
+    "as_of": "2026-12-24",
+    "weights": {
+      "XIU.TO": 0.4,
+      "VFV.TO": 0.35,
+      "CGL-C.TO": 0.1,
+      "CBIL.TO": 0.15
     },
-    "reflation": {
-      "ZQQ.TO": 0.2,
-      "VFV.TO": 0.2,
-      "ZEB.TO": 0.15,
-      "XBB.TO": 0.05,
-      "CGL-C.TO": 0.2,
-      "XGD.TO": 0.2
+    "pending_weights": null,
+    "signals": {
+      "XIU.TO": {
+        "close": 52.20000076293945,
+        "sma200": 51.096152534484865,
+        "below": false,
+        "cut": false,
+        "base_weight": 0.4,
+        "target_weight": 0.4
+      },
+      "VFV.TO": {
+        "close": 186.1999969482422,
+        "sma200": 181.4645881652832,
+        "below": false,
+        "cut": false,
+        "base_weight": 0.35,
+        "target_weight": 0.35
+      }
     },
-    "stagflation": {
-      "ZQQ.TO": 0.05,
-      "VFV.TO": 0.1,
-      "ZEB.TO": 0.1,
-      "XBB.TO": 0.2,
-      "CGL-C.TO": 0.35,
-      "XGD.TO": 0.2
-    },
-    "deflation": {
-      "ZQQ.TO": 0.05,
-      "VFV.TO": 0.05,
-      "ZEB.TO": 0.05,
-      "XBB.TO": 0.5,
-      "CGL-C.TO": 0.2,
-      "XGD.TO": 0.15
-    }
+    "month_end": "2026-11-30",
+    "execution_pending": false
   },
   "metrics": {
-    "CAGR": "11.51%",
-    "MaxDD": "15.22%",
-    "Sharpe": "0.90",
-    "Volatility": "10.52%",
-    "Calmar": "0.76",
-    "WinRate": "53.2%",
-    "TotalReturn": "399.77%"
+    "CAGR": "10.70%",
+    "MaxDD": "14.39%",
+    "Sharpe": "0.93",
+    "Volatility": "8.60%",
+    "Calmar": "0.74",
+    "WinRate": "56.1%",
+    "TotalReturn": "317.93%",
+    "Turnover": "0.632x"
   }
 }

@@ -1,2 +1,2 @@
-Strategy,Annual Return,Volatility,Sharpe Ratio,Sortino Ratio,Max Drawdown,Calmar Ratio,Win Rate,Total Return,Winner
-Portfolio B,11.51%,10.52%,0.90,1.14,15.22%,0.76,53.2%,399.77%,YES
+Strategy,Annual Return,Volatility,Sharpe Ratio,Sortino Ratio,Max Drawdown,Calmar Ratio,Win Rate,Total Return,Turnover,Winner
+CDN Monthly 200MA 40/35/10/15,10.70%,8.60%,0.93,1.20,14.39%,0.74,56.1%,317.93%,0.632x,YES

@@ -122,7 +122,7 @@ def _upload_qqq_vegas_signal():
 
 
 def refresh_cdn_backtest():
-    """Best-effort CDN curve, XIU benchmark, and path A/B/C table.
+    """Best-effort CDN monthly 200MA curve, XIU benchmark, and rebalance log.
 
     Runs after the US backtest so the macro cache is already fresh. A failure
     leaves the previous CDN files in place and does not fail the US upload.
@@ -435,8 +435,8 @@ def assemble_dashboard(*, sync_gcs=True):
     _ibkr_order_mgr = None
 
     # ── Load Canadian ETF Portfolio Data ──────────────────────────────────────
-    # Live weights use the targeted CDN clock (VFV.TO momentum) when the TSX
-    # cache exists. Without it they follow the US label and the auditor says so.
+    # Live weights use the monthly 200MA book. The CDN sleeve does not follow
+    # the US Merrill label.
     try:
         from src.backtester.cdn_clock import dashboard_cdn_payload
         from src.dashboard.cdn_audit import merge_cdn_audit
@@ -489,7 +489,8 @@ def assemble_dashboard(*, sync_gcs=True):
         'cdn_regime_changes':  _cdn_payload.get('cdn_regime_changes', []),
         'cdn_benchmark':       _cdn_payload.get('cdn_benchmark', pd.Series(dtype=float)),
         'cdn_prices':          _cdn_payload.get('cdn_prices', pd.DataFrame()),
-        'cdn_regime_source':   _cdn_payload.get('cdn_regime_source', 'us_fallback'),
+        'cdn_regime_source':   _cdn_payload.get('cdn_regime_source', 'monthly_200ma'),
+        'cdn_live':            _cdn_payload.get('cdn_live', {}),
 
         # Goldman Sachs Bull/Bear Market Indicator (GSBLBR)
         'gsblbr_data': (lambda: (

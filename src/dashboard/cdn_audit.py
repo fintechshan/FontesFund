@@ -1,8 +1,7 @@
-"""Auditor checks for the Canadian book.
+"""Auditor checks for the Canadian monthly 200MA book.
 
 Same contract as the US checks: a missing series is a failed check, not a
-skipped one. Path B is the published CDN book. Path A (month-end look-ahead)
-and path C (first-release vintage) are comparison rows.
+skipped one. The published CDN book is Monthly 200MA 40/35/10/15.
 """
 from __future__ import annotations
 
@@ -16,11 +15,9 @@ from src.backtester.cdn_clock import (
     CDN_COMPARISON,
     CDN_CONFIG,
     CDN_EQUITY,
-    CDN_HONESTY,
     CDN_MONTHLY,
     CDN_PRICE_CACHE,
     US_EQUITY,
-    prove_cdn_clock,
 )
 from src.backtester.consistency import parse_percent, verify_files
 
@@ -28,8 +25,8 @@ CHECK_PRICE = "CDN price freshness"
 CHECK_ARTIFACT = "CDN artifact freshness"
 CHECK_CONSISTENCY = "CDN backtest consistency"
 CHECK_HEATMAP = "CDN heatmap benchmark"
-CHECK_CLOCK = "CDN clock"
-CHECK_PATHS = "CDN path A/B/C"
+CHECK_CLOCK = "CDN 200MA rules"
+CHECK_PATHS = "CDN sample start"
 
 CDN_CHECKS = (
     CHECK_PRICE,
@@ -40,17 +37,9 @@ CDN_CHECKS = (
     CHECK_PATHS,
 )
 
-# US daily FRED thresholds. Used only when no US sample is available to
-# compare against. The binding CDN test is "not older than the US book".
 _STALE_WARN_DAYS = 10
 _STALE_FAIL_DAYS = 21
 _LAG_VS_US_DAYS = 5
-# Same gaps the US auditor uses for lookahead and the unlagged premium.
-_LOOKAHEAD_GAP = 0.002
-_UNLAGGED_TIE = 0.005
-# CLAUDE: vintage (C) should sit at or below targeted (B). Far above means
-# the release date was aligned backwards.
-_VINTAGE_ABOVE_B = 0.01
 
 
 def _row(check, status, value, threshold, location, remedy, desc) -> dict:
@@ -96,24 +85,6 @@ def _internal_gaps(prices: pd.DataFrame) -> list[str]:
     return gaps
 
 
-def _published_cagr(comparison_path) -> float:
-    if comparison_path is None or not comparison_path.exists():
-        return float("nan")
-    table = pd.read_csv(comparison_path, index_col=0)
-    from config.cdn_regime_rules import CDN_AB_WINNER
-    if CDN_AB_WINNER in table.index:
-        row = table.loc[CDN_AB_WINNER]
-    elif len(table):
-        row = table.iloc[0]
-    else:
-        return float("nan")
-    return parse_percent(row.get("Annual Return"))
-
-
-def _as_float(value) -> float:
-    return parse_percent(value)
-
-
 def audit_cdn_book(
     prices: pd.DataFrame | None = None,
     us_prices: pd.DataFrame | None = None,
@@ -132,18 +103,19 @@ def audit_cdn_book(
     if today.tzinfo is not None:
         today = today.tz_convert(None)
     today = today.normalize()
-    checks = [
+    return [
         _price_check(prices, us_prices, today, load_defaults),
         _artifact_check(us_equity, cdn_equity, load_defaults),
         _consistency_check(),
         _heatmap_check(monthly, benchmark, cdn_equity, spx, load_defaults),
         _clock_check(clock_config, load_defaults),
-        _path_check(honesty, load_defaults),
+        _path_check(cdn_equity, load_defaults),
     ]
-    return checks
 
 
 def _price_check(prices, us_prices, today, load_defaults) -> dict:
+    from config.cdn_regime_rules import CDN_PRICE_TICKERS
+
     location = "data/cache/cdn_price_data.csv"
     frame = prices
     if frame is None and load_defaults and CDN_PRICE_CACHE.exists():
@@ -159,6 +131,7 @@ def _price_check(prices, us_prices, today, load_defaults) -> dict:
     frame.index = pd.to_datetime(frame.index)
     cdn_end = frame.index.max()
     gaps = _internal_gaps(frame)
+    missing = [ticker for ticker in CDN_PRICE_TICKERS if ticker not in frame.columns]
     us_end = None
     if isinstance(us_prices, pd.DataFrame) and not us_prices.empty:
         us_index = pd.to_datetime(us_prices.index)
@@ -166,6 +139,10 @@ def _price_check(prices, us_prices, today, load_defaults) -> dict:
     parts = [f"CDN prices end {pd.Timestamp(cdn_end).date()}."]
     status = "PASS"
     remedy = "None required. CDN prices cover the US sample without internal gaps."
+    if missing:
+        status = "FAIL"
+        remedy = "Download XIU.TO, VFV.TO, CGL-C.TO, CBIL.TO, and CMR.TO into the TSX cache."
+        parts.append("Missing tickers: " + ", ".join(missing) + ".")
     if us_end is not None:
         lag_days = int((pd.Timestamp(us_end).normalize() - pd.Timestamp(cdn_end).normalize()).days)
         parts.append(f"US prices end {pd.Timestamp(us_end).date()} (CDN is {lag_days}d behind).")
@@ -191,7 +168,7 @@ def _price_check(prices, us_prices, today, load_defaults) -> dict:
         parts.append("Internal gaps: " + ", ".join(gaps[:4]) + ".")
     return _row(
         CHECK_PRICE, status, pd.Timestamp(cdn_end).strftime("%Y-%m-%d"),
-        f"Within {_LAG_VS_US_DAYS}d of the US sample; 0 internal gaps",
+        f"Within {_LAG_VS_US_DAYS}d of the US sample; 0 internal gaps; five CDN tickers present",
         location, remedy, " ".join(parts),
     )
 
@@ -366,9 +343,25 @@ def _heatmap_check(monthly, benchmark, equity, spx, load_defaults) -> dict:
 
 def _clock_check(clock_config, load_defaults) -> dict:
     location = "config/cdn_regime_rules.py"
-    proof = prove_cdn_clock()
+    from config.cdn_regime_rules import (
+        CDN_BASE_WEIGHTS,
+        CDN_CASH_LIVE,
+        CDN_COST_BPS,
+        CDN_SAMPLE_START,
+        CDN_SMA_WINDOW,
+    )
+    weights_ok = (
+        abs(CDN_BASE_WEIGHTS.get("XIU.TO", 0) - 0.40) < 1e-12
+        and abs(CDN_BASE_WEIGHTS.get("VFV.TO", 0) - 0.35) < 1e-12
+        and abs(CDN_BASE_WEIGHTS.get("CGL-C.TO", 0) - 0.10) < 1e-12
+        and abs(CDN_BASE_WEIGHTS.get("CASH", 0) - 0.15) < 1e-12
+        and CDN_SMA_WINDOW == 200
+        and CDN_COST_BPS == 5.0
+        and CDN_CASH_LIVE == "CBIL.TO"
+        and CDN_SAMPLE_START == "2012-11-08"
+    )
     config_ok = True
-    config_note = "Published config records targeted CPI+1 / GDP+4."
+    config_note = "Published config records monthly 200MA, strict T+1, and 5 bp costs."
     payload = None
     if clock_config is not None:
         payload = {"clock": clock_config}
@@ -383,129 +376,80 @@ def _clock_check(clock_config, load_defaults) -> dict:
         config_note = "cdn_strategy_config.json is missing."
     if payload is not None and config_ok:
         clock = payload.get("clock") if isinstance(payload, dict) else None
+        if clock_config is not None:
+            clock = clock_config
         if not isinstance(clock, dict):
             config_ok = False
             config_note = "Published CDN config does not record its clock."
         else:
             config_ok = (
-                clock.get("mode") == "targeted"
-                and clock.get("same_month_market") is False
-                and clock.get("publication_lag") is True
-                and int(clock.get("cpi_lag_months", -1)) == 1
-                and int(clock.get("gdp_lag_months", -1)) == 4
-                and clock.get("momentum") == "VFV.TO"
+                clock.get("mode") == "monthly_200ma"
+                and clock.get("execution") == "strict_t+1"
+                and int(clock.get("sma_window", -1)) == 200
+                and float(clock.get("cost_bps", -1)) == 5.0
+                and clock.get("cash_live") == "CBIL.TO"
             )
             if not config_ok:
                 config_note = (
-                    "Published CDN clock is not the targeted fix "
-                    f"({clock.get('mode')}, CPI lag {clock.get('cpi_lag_months')}, "
-                    f"GDP lag {clock.get('gdp_lag_months')}, momentum {clock.get('momentum')})."
+                    "Published CDN clock is not monthly 200MA with strict T+1 "
+                    f"({clock.get('mode')}, execution {clock.get('execution')}, "
+                    f"window {clock.get('sma_window')})."
                 )
-    ok = bool(proof.get("ok")) and config_ok
+    ok = bool(weights_ok and config_ok)
     status = "PASS" if ok else "FAIL"
     remedy = (
-        "None required. CDN classification is the targeted clock, not month-end look-ahead."
+        "None required. CDN is the monthly 200MA 40/35/10/15 book with strict T+1 execution."
         if ok else
-        "Keep classify_cdn_regimes on mode targeted: CPI+1, GDP+4, VFV.TO lagged one month. "
-        "Do not publish same-month VIX or momentum."
+        "Keep XIU 40 / VFV 35 / CGL-C 10 / cash 15, SMA200, month-end signal, and T+1 execution."
     )
     desc = (
-        f"Classifier {'matches' if proof.get('matches_targeted') else 'does not match'} targeted; "
-        f"lookahead {'differs' if proof.get('differs_from_lookahead') else 'does not differ'}. "
+        f"Base weights {'match' if weights_ok else 'do not match'} 40/35/10/15. "
         f"{config_note}"
     )
     return _row(
         CHECK_CLOCK, status,
-        "targeted" if ok else str(proof.get("mode")),
-        "CPI+1 / GDP+4, VFV.TO lagged one month, not same-month",
+        "monthly_200ma" if ok else "mismatch",
+        "SMA200 month-end, strict T+1, 5 bp, CBIL live cash",
         location, remedy, desc,
     )
 
 
-def _path_check(honesty, load_defaults) -> dict:
-    location = "data/backtest_results/cdn_lag_honesty.csv"
-    frame = honesty
-    if frame is None and load_defaults and CDN_HONESTY.exists():
-        frame = pd.read_csv(CDN_HONESTY, index_col=0)
-    if frame is None or not isinstance(frame, pd.DataFrame) or frame.empty or "cagr" not in frame.columns:
-        return _row(
-            CHECK_PATHS, "WARNING", "Not loaded",
-            "A lookahead, B targeted, C vintage, plus unlagged and extra month",
-            location,
-            "Run scripts/run_cdn_backtest.py. It writes cdn_lag_honesty.csv from the same sleeve.",
-            "CDN path A/B/C metrics are not loaded. The clock check still runs. "
-            "This row is a warning, not a skipped audit.",
-        )
-    cagr = {str(idx): _as_float(frame.loc[idx, "cagr"]) for idx in frame.index}
-    published = _published_cagr(CDN_COMPARISON) if load_defaults else float("nan")
-    targeted = cagr.get("B_targeted", float("nan"))
-    lookahead = cagr.get("A_lookahead", float("nan"))
-    vintage = cagr.get("C_vintage", float("nan"))
-    unlagged = cagr.get("unlagged", float("nan"))
-    extra = cagr.get("auditor_extra", float("nan"))
-    messages = []
-    status = "PASS"
-    remedy = "None required. Published CDN CAGR is path B. A and C stay comparison rows."
+def _path_check(cdn_equity, load_defaults) -> dict:
+    from config.cdn_regime_rules import CDN_SAMPLE_START
 
-    def _worse(new_status):
-        nonlocal status
-        rank = {"PASS": 0, "WARNING": 1, "FAIL": 2}
-        if rank[new_status] > rank[status]:
-            status = new_status
-
-    if pd.isna(targeted) or pd.isna(lookahead):
-        _worse("FAIL")
-        messages.append("Path A or path B is missing from cdn_lag_honesty.csv.")
-        remedy = "Write A_lookahead and B_targeted from the CDN sleeve. Do not drop path B."
+    location = "data/backtest_results/cdn_equity_curve.csv"
+    if cdn_equity is not None and len(cdn_equity):
+        cdn = cdn_equity.dropna().copy()
+        cdn.index = pd.to_datetime(cdn.index)
+    elif load_defaults:
+        cdn = _read_series(CDN_EQUITY)
     else:
-        gap = lookahead - targeted
-        messages.append(f"A {lookahead:.2%} versus B {targeted:.2%} (gap {gap:+.2%}).")
-        if gap <= _LOOKAHEAD_GAP:
-            _worse("WARNING")
-            messages.append("Month-end look-ahead is not above the targeted fix.")
-            remedy = "Keep shift(1) on VIX and VFV.TO momentum. Do not publish path A."
-        if pd.notna(published):
-            if abs(published - targeted) > 0.0005 and abs(published - lookahead) + 1e-12 < abs(published - targeted):
-                _worse("FAIL")
-                messages.append(
-                    f"Published CAGR {published:.2%} matches lookahead more closely than targeted."
-                )
-                remedy = "Regenerate the CDN curve on the targeted clock. The published book is path B."
-            elif abs(published - targeted) > 0.0005:
-                _worse("FAIL")
-                messages.append(
-                    f"Published CAGR {published:.2%} is not path B ({targeted:.2%})."
-                )
-                remedy = "Rewrite cdn_comparison.csv and cdn_lag_honesty.csv from one targeted run."
-    if pd.notna(unlagged) and pd.notna(targeted):
-        premium = unlagged - targeted
-        messages.append(f"Unlagged premium {premium:+.2%}.")
-        if abs(premium) < _UNLAGGED_TIE and targeted > 0:
-            _worse("WARNING")
-            messages.append("Unlagged and targeted are near-identical. Confirm CPI+1 / GDP+4 is still applied.")
-            if status != "FAIL":
-                remedy = "Keep publication lag on the CDN clock. A ~0 unlagged premium can mean the lag was removed."
-    if pd.notna(extra) and pd.notna(targeted) and abs(extra - targeted) < 1e-6:
-        _worse("WARNING")
-        messages.append("Extra month matches targeted. The regime label may not be moving.")
-    if pd.isna(vintage):
-        _worse("WARNING")
-        messages.append("Path C vintage is not in the CDN table.")
-        if status != "FAIL":
-            remedy = "Include C_vintage when the first-release table is available. Do not drop the row silently."
-    elif pd.notna(targeted) and vintage > targeted + _VINTAGE_ABOVE_B:
-        _worse("FAIL")
-        messages.append(
-            f"Vintage {vintage:.2%} sits more than {_VINTAGE_ABOVE_B:.0%} above targeted {targeted:.2%}."
+        cdn = pd.Series(dtype=float)
+    if len(cdn) == 0:
+        return _row(
+            CHECK_PATHS, "FAIL", "No curve", f"Sample starts {CDN_SAMPLE_START}",
+            location,
+            "Run scripts/run_cdn_backtest.py. The curve must start on VFV.TO's first close.",
+            "CDN equity curve is missing.",
         )
-        remedy = "Check first-release alignment. Path C should sit at or below path B."
-    elif pd.notna(vintage):
-        messages.append(f"Vintage {vintage:.2%} versus targeted {targeted:.2%}.")
+    start = pd.Timestamp(cdn.index.min()).normalize()
+    expected = pd.Timestamp(CDN_SAMPLE_START)
+    padded = start < expected
+    ok = start == expected
+    status = "PASS" if ok else "FAIL"
+    desc = (
+        f"CDN curve starts {start.date()}."
+        + (" That is VFV.TO's first close, with no earlier padding." if ok else
+           f" Expected {CDN_SAMPLE_START}.")
+    )
+    if padded:
+        desc += " Pre-VFV padding is present."
     return _row(
-        CHECK_PATHS, status,
-        "B targeted" if status == "PASS" else status,
-        "Published book is B; A is the old look-ahead; C is not above B",
-        location, remedy, " ".join(messages),
+        CHECK_PATHS, status, start.strftime("%Y-%m-%d"),
+        f"Curve, cards, and heatmap share {CDN_SAMPLE_START}",
+        location,
+        "Start the CDN sample on 2012-11-08. Do not pad a flat series before VFV.TO lists.",
+        desc,
     )
 
 
@@ -517,6 +461,7 @@ def merge_cdn_audit(audit: dict | None, **kwargs) -> dict:
     fresh = [
         row for row in (payload.get("data_checks") or [])
         if row.get("check") not in CDN_CHECKS and row.get("check") != "CDN book"
+        and row.get("check") not in {"CDN clock", "CDN path A/B/C"}
     ]
     payload["data_checks"] = fresh + checks
     return payload
@@ -549,13 +494,12 @@ def build_cdn_audit_panel(checks=None):
     } for item in checks]
     return html.Div([
         html.H5(
-            "🍁 CDN book · freshness, consistency, path A/B/C",
+            "🍁 CDN book · freshness, consistency, monthly 200MA",
             style={"color": "#f5a623", "marginBottom": "6px", "fontWeight": "700"},
         ),
         html.Div(
-            "Same pass/fail contract as the US book. Path B (targeted CPI+1 / GDP+4, "
-            "VFV.TO lagged one month) is the published CDN curve. "
-            "Path A is month-end look-ahead. Path C is the first-release vintage. "
+            "Same pass/fail contract as the US book. The published CDN curve is "
+            "Monthly 200MA 40/35/10/15 with strict T+1 execution. "
             "TSX60 on the heatmap is XIU.TO. S&P500 is the US heatmap’s S&P 500 column in all_equity_curves.csv. "
             "These rows do not change US sleeve weights.",
             style={"color": "#8888a0", "fontSize": "12px", "marginBottom": "10px"},

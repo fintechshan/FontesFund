@@ -27,7 +27,7 @@ from src.dashboard.cdn_audit import (
     CDN_CHECKS,
     audit_cdn_book,
 )
-from src.backtester.cdn_clock import cdn_live_regime, prove_cdn_clock
+from src.backtester.cdn_clock import dashboard_cdn_payload
 from tests.test_backtest_default import _fixture, _find_id, _texts
 from tests.test_backtest_heatmap_spx import _cell, _heatmap
 
@@ -36,20 +36,12 @@ def _by_name(checks):
     return {row["check"]: row for row in checks}
 
 
-class CdnClockProofTests(unittest.TestCase):
-    def test_targeted_clock_is_not_lookahead(self):
-        proof = prove_cdn_clock()
-        self.assertTrue(proof["ok"], proof)
-        self.assertEqual(proof["cpi_lag_months"], 1)
-        self.assertEqual(proof["gdp_lag_months"], 4)
-        self.assertEqual(proof["momentum_column"], "VFV.TO")
-        self.assertFalse(proof["same_month_market"])
-
-    def test_missing_prices_fall_back_explicitly(self):
-        regime, source, history = cdn_live_regime({}, pd.DataFrame(), "goldilocks")
-        self.assertEqual(regime, "goldilocks")
-        self.assertEqual(source, "us_fallback")
-        self.assertEqual(len(history), 0)
+class CdnPayloadTests(unittest.TestCase):
+    def test_payload_does_not_follow_the_us_regime_label(self):
+        payload = dashboard_cdn_payload({}, "deflation")
+        self.assertEqual(payload["cdn_regime_source"], "monthly_200ma")
+        self.assertIn("XIU.TO", payload["cdn_current_weights"])
+        self.assertNotIn("ZQQ.TO", payload["cdn_current_weights"])
 
 
 class CdnAuditTests(unittest.TestCase):
@@ -89,43 +81,22 @@ class CdnAuditTests(unittest.TestCase):
         checks = _by_name(audit_cdn_book(us_equity=us, cdn_equity=cdn, load_defaults=False))
         self.assertEqual(checks[CHECK_ARTIFACT]["status"], "FAIL", checks[CHECK_ARTIFACT]["desc"])
 
-    def test_lookahead_published_book_fails(self):
-        honesty = pd.DataFrame(
-            {"cagr": [0.1203, 0.20, 0.11, 0.18, 0.10]},
-            index=["B_targeted", "A_lookahead", "C_vintage", "unlagged", "auditor_extra"],
+    def test_pre_vfv_padding_fails_the_sample_check(self):
+        padded = pd.Series(
+            [1.0, 1.01],
+            index=pd.to_datetime(["2012-01-04", "2012-11-08"]),
         )
-        # Published file is ~12.03%, which matches A here and not B.
-        honesty.loc["A_lookahead", "cagr"] = 0.1203
-        honesty.loc["B_targeted", "cagr"] = 0.09
-        checks = _by_name(audit_cdn_book(honesty=honesty))
+        checks = _by_name(audit_cdn_book(cdn_equity=padded, load_defaults=False))
         self.assertEqual(checks[CHECK_PATHS]["status"], "FAIL")
-        self.assertIn("lookahead", checks[CHECK_PATHS]["desc"].lower())
-
-    def test_vintage_above_targeted_fails(self):
-        honesty = pd.DataFrame(
-            {"cagr": [0.1203, 0.14, 0.15, 0.16, 0.11]},
-            index=["B_targeted", "A_lookahead", "C_vintage", "unlagged", "auditor_extra"],
-        )
-        checks = _by_name(audit_cdn_book(honesty=honesty))
-        self.assertEqual(checks[CHECK_PATHS]["status"], "FAIL")
-        self.assertIn("Vintage", checks[CHECK_PATHS]["desc"])
-
-    def test_honest_paths_pass(self):
-        honesty = pd.DataFrame(
-            {"cagr": [0.1203, 0.1300, 0.1100, 0.1400, 0.1000]},
-            index=["B_targeted", "A_lookahead", "C_vintage", "unlagged", "auditor_extra"],
-        )
-        checks = _by_name(audit_cdn_book(honesty=honesty, load_defaults=False))
-        self.assertEqual(checks[CHECK_PATHS]["status"], "PASS", checks[CHECK_PATHS]["desc"])
+        self.assertIn("2012-11-08", checks[CHECK_PATHS]["desc"])
 
     def test_optimistic_clock_config_fails(self):
         checks = _by_name(audit_cdn_book(clock_config={
             "mode": "lookahead",
-            "cpi_lag_months": 0,
-            "gdp_lag_months": 0,
-            "momentum": "SPY",
-            "same_month_market": True,
-            "publication_lag": True,
+            "execution": "same_close",
+            "sma_window": 50,
+            "cost_bps": 0,
+            "cash_live": "CMR.TO",
         }))
         self.assertEqual(checks[CHECK_CLOCK]["status"], "FAIL")
 
@@ -271,7 +242,7 @@ class CdnHeatmapTests(unittest.TestCase):
         for name in CDN_CHECKS:
             self.assertIn(name, names)
         blob = "\n".join(_texts(tab))
-        self.assertIn("path A/B/C", blob)
+        self.assertIn("monthly 200MA", blob)
         self.assertIn("XIU.TO", blob)
 
 

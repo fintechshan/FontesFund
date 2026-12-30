@@ -126,10 +126,10 @@ def _fixture():
         },
         'timestamps': {},
         'current_regime': 'goldilocks',
-        'cdn_current_weights': {'ZQQ.TO': 0.6, 'VFV.TO': 0.4},
+        'cdn_current_weights': {'XIU.TO': 0.40, 'VFV.TO': 0.35, 'CGL-C.TO': 0.10, 'CBIL.TO': 0.15},
         'cdn_all_weights': {},
         'cdn_backtest_meta': {
-            'name': 'Portfolio B',
+            'name': 'CDN Monthly 200MA 40/35/10/15',
             'metrics': {
                 'CAGR': '4.44%',
                 'MaxDD': '15.53%',
@@ -372,7 +372,7 @@ class BacktestDefaultTests(unittest.TestCase):
         self.assertEqual(cmp['cagr'], '7.01%')
         tab = build_cdn_portfolio_tab(_fixture())
         blob = ' '.join(_texts(tab))
-        self.assertIn('TSX production', blob)
+        self.assertIn('Monthly 200MA', blob)
         self.assertIn('targeted fix', blob)
         us_table = next(
             t for t in _tables(tab)

@@ -23,8 +23,12 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 
 import notify_regime as nr  # noqa: E402
 
-from config.cdn_regime_rules import CDN_REGIME_WEIGHTS  # noqa: E402
 from config.regime_rules import REGIME_WEIGHTS  # noqa: E402
+
+
+def _cdn_weights():
+    weights, _missing = nr.book_weights('goldilocks')
+    return weights.get('CDN') or {}
 
 
 def _state(regime, band, name, vix, **extra):
@@ -121,14 +125,16 @@ class BandAndDedupeTests(unittest.TestCase):
             f"| SOXX | {nr.format_pct(REGIME_WEIGHTS['goldilocks']['SOXX'])} |",
             body,
         )
+        cdn = _cdn_weights()
         self.assertIn(
-            f"| ZQQ.TO | {nr.format_pct(CDN_REGIME_WEIGHTS['goldilocks']['ZQQ.TO'])} |",
+            f"| XIU.TO | {nr.format_pct(cdn['XIU.TO'])} |",
             body,
         )
         self.assertIn(
-            f"| VFV.TO | {nr.format_pct(CDN_REGIME_WEIGHTS['goldilocks']['VFV.TO'])} |",
+            f"| VFV.TO | {nr.format_pct(cdn['VFV.TO'])} |",
             body,
         )
+        self.assertIn('| CBIL.TO |', body)
         self.assertIn('| 现金 | 0% |', body)
         self.assertIn('模型目标权重', body)
         self.assertIn('不是券商已成交', body)
@@ -168,11 +174,10 @@ class MessageTests(unittest.TestCase):
             f'{nr.format_pct(qqq_new - qqq_old, signed=True)} |',
             body,
         )
-        zqq_old = CDN_REGIME_WEIGHTS['goldilocks']['ZQQ.TO']
-        zqq_new = CDN_REGIME_WEIGHTS['deflation']['ZQQ.TO']
+        cdn = _cdn_weights()
         self.assertIn(
-            f'| ZQQ.TO | {nr.format_pct(zqq_old)} | {nr.format_pct(zqq_new)} | '
-            f'{nr.format_pct(zqq_new - zqq_old, signed=True)} |',
+            f'| XIU.TO | {nr.format_pct(cdn["XIU.TO"])} | {nr.format_pct(cdn["XIU.TO"])} | '
+            f'{nr.format_pct(0.0, signed=True)} |',
             body,
         )
         self.assertLess(body.index('| IEF |'), body.index('| AIPO |'))
@@ -181,17 +186,15 @@ class MessageTests(unittest.TestCase):
         self.assertLess(body.index('### 建议操作'), body.index('### 判定依据'))
         self.assertIn('**需要调仓：是**', body)
         self.assertIn(nr.posture_line('US', REGIME_WEIGHTS['goldilocks'], REGIME_WEIGHTS['deflation']), body)
-        self.assertIn(nr.posture_line('CDN', CDN_REGIME_WEIGHTS['goldilocks'], CDN_REGIME_WEIGHTS['deflation']), body)
+        self.assertIn(nr.posture_line('CDN', cdn, cdn), body)
         self.assertIn('QQQ+SOXX+SPY+AIPO', body)
         self.assertIn('IEF+GLD+DBMF', body)
+        self.assertIn('XIU.TO+VFV.TO', body)
         self.assertIn(
             '- ' + nr.trade_line('QQQ', qqq_old, qqq_new),
             body,
         )
-        self.assertIn(
-            '- ' + nr.trade_line('ZQQ.TO', zqq_old, zqq_new),
-            body,
-        )
+        self.assertNotIn('ZQQ.TO', body)
         self.assertLess(body.index('减持 QQQ'), body.index('增持 IEF'))
         self.assertIn('scripts/ibkr_rebalance.py', body)
         self.assertIn('dry-run', body)
@@ -238,7 +241,7 @@ class MessageTests(unittest.TestCase):
         self.assertIn(nr.holdings_section('reflation'), body)
         self.assertLess(body.index('### 目标仓位'), body.index('### 怎么执行'))
         us = REGIME_WEIGHTS['reflation']
-        cdn = CDN_REGIME_WEIGHTS['reflation']
+        cdn = _cdn_weights()
         for ticker, weight in us.items():
             self.assertIn(f'| {ticker} | {nr.format_pct(weight)} |', body)
         for ticker, weight in cdn.items():
@@ -250,7 +253,8 @@ class MessageTests(unittest.TestCase):
             body.index(f'| {cdn_order[0]} |'),
             body.index(f'| {cdn_order[-1]} |'),
         )
-        self.assertEqual(body.count('| 现金 | 0% |'), 2)
+        self.assertEqual(body.count('| 现金 | 0% |'), 1)
+        self.assertIn('CBIL.TO', body)
         self.assertNotIn('减持 ', body)
         self.assertIn('不要为了这一档加上 `--execute`', body)
 

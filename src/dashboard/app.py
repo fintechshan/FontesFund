@@ -2068,8 +2068,7 @@ def portfolio_backtest_headline(data):
 def us_backtest_comparison(data):
     """US column on the CDN tab. Matches the Backtest default (targeted fix).
 
-    CDN cards stay on the targeted book. The extra month is an auditor
-    comparison (``cdn_lag_honesty.csv``), not a second CDN card series.
+    CDN cards stay on the monthly 200MA TSX book. They are not a US clock path.
     """
     lm = _lagged_bundle(data)
     tgt = lm.get('targeted') or {}
@@ -3383,51 +3382,36 @@ def build_auditor_tab(data):
 # TAB 6: CANADIAN ETF PORTFOLIO
 # ═══════════════════════════════════════════════════════════════════════════
 CDN_ETF_NAMES = {
-    'ZQQ.TO':   'BMO Nasdaq 100 Equity Hedged to CAD',
+    'XIU.TO':   'iShares S&P/TSX 60',
     'VFV.TO':   'Vanguard S&P 500 Index ETF (CAD)',
+    'CGL-C.TO': 'iShares Gold Bullion ETF (CAD)',
+    'CBIL.TO':  'Global X 0-3 Month T-Bill ETF',
+    'CMR.TO':   'iShares Premium Money Market ETF',
+    'ZQQ.TO':   'BMO Nasdaq 100 Equity Hedged to CAD',
     'ZEB.TO':   'BMO Equal Weight Banks ETF',
     'XBB.TO':   'iShares Core Canadian Bond Index',
-    'CGL-C.TO': 'iShares Gold Bullion ETF (CAD)',
     'XGD.TO':   'iShares TSX Global Gold Miners',
-    'XIU.TO':   'iShares S&P/TSX 60',
-    'XQQ.TO':   'iShares NASDAQ 100 (CAD-hdg)',
-    'XIC.TO':   'iShares Core S&P/TSX Composite',
-    'ZEM.TO':   'BMO Emerging Markets',
-    'ZDB.TO':   'BMO Discount Bond',
 }
 CDN_ETF_ROLES = {
-    'ZQQ.TO':   'Nasdaq-100 growth, CAD-hedged (not unhedged ZNQ)',
-    'VFV.TO':   'Core US Large-Cap Equity (Unhedged)',
-    'ZEB.TO':   'Canadian Banks (Income & Yield)',
-    'XBB.TO':   'Canadian Bonds (Defensive Buffer)',
-    'CGL-C.TO': 'Gold Bullion (Tail Risk Crisis Hedge)',
-    'XGD.TO':   'Gold Miners (Inflation / Momentum Spike)',
-    'XIU.TO':   'TSX Large-Cap Equity',
-    'XQQ.TO':   'Global Tech / AI Growth',
-    'XIC.TO':   'TSX Composite Equity',
-    'ZEM.TO':   'Emerging Markets',
-    'ZDB.TO':   'Discount Bonds',
+    'XIU.TO':   'TSX 60 equity, 200-day trend filter',
+    'VFV.TO':   'S&P 500 unhedged, 200-day trend filter',
+    'CGL-C.TO': 'Gold bullion, not trend-filtered',
+    'CBIL.TO':  'Cash leg (live). History uses CMR.TO before 2023-04-14',
+    'CMR.TO':   'Historical cash leg through CBIL inception',
 }
 
 
 
 def build_cdn_portfolio_tab(data):
-    """Canadian ETF portfolio tab — mirrors US Portfolio tab format exactly."""
+    """Canadian monthly 200MA 40/35/10/15 tab. US comparison stays the targeted fix."""
     import plotly.graph_objects as go
-    regime        = data.get('current_regime', 'goldilocks')
-    rc            = REGIME_COLORS.get(regime, '#ccc')
-    ri            = REGIME_ICONS.get(regime, '📊')
     cdn_weights   = data.get('cdn_current_weights', {})
-    cdn_all_w     = data.get('cdn_all_weights', {})
     cdn_meta      = data.get('cdn_backtest_meta', {})
     cdn_eq        = data.get('cdn_equity_curve', pd.Series(dtype=float))
     cdn_mr        = data.get('cdn_monthly_returns', pd.Series(dtype=float))
+    cdn_live      = data.get('cdn_live') or cdn_meta.get('live') or {}
     us_eq         = data.get('equity_curve', pd.Series(dtype=float))
-    us_mr         = data.get('monthly_returns', pd.Series(dtype=float))
     metrics       = cdn_meta.get('metrics', {})
-    from config.regime_rules import REGIME_VIX_DEFENSIVE as _CDN_VIX
-    # US column follows the Backtest default (targeted fix).
-    # CDN has no parallel extra-month series — its own cards stay the TSX production book.
     us_cmp = us_backtest_comparison(data)
     us_cagr = str(us_cmp['cagr'])
     us_maxdd = str(us_cmp['max_dd'])
@@ -3454,15 +3438,13 @@ def build_cdn_portfolio_tab(data):
         cdn_span = 'CDN equity curve'
         cdn_card = 'CAD holdings window'
     us_span_lbl = f'{us_curve_start} → {us_curve_end}' if us_curve_start else 'US equity curve'
-    cdn_version   = cdn_meta.get('name', 'v1')
-    ab_winner     = cdn_meta.get('name', 'Universe D')
+    cdn_version = cdn_meta.get('name', 'CDN Monthly 200MA 40/35/10/15')
 
     _hdr  = {'backgroundColor': '#16213e', 'color': '#c8c8d4', 'fontWeight': '600',
               'border': '1px solid #2d2d44', 'fontFamily': 'Inter', 'fontSize': '11px'}
     _cell = {'backgroundColor': '#1a1a2e', 'color': '#c8c8d4', 'border': '1px solid #2d2d44',
               'fontFamily': 'Inter', 'fontSize': '12px', 'padding': '6px', 'textAlign': 'left'}
 
-    # ── Weights table ──────────────────────────────────────────────────
     table_rows = []
     for t, w in sorted(cdn_weights.items(), key=lambda x: -x[1]):
         table_rows.append({
@@ -3472,7 +3454,21 @@ def build_cdn_portfolio_tab(data):
             'Weight': f'{w:.1%}',
         })
 
-    # ── Allocation donut ───────────────────────────────────────────────
+    signals = cdn_live.get('signals') or {}
+    signal_rows = []
+    for ticker in ('XIU.TO', 'VFV.TO'):
+        row = signals.get(ticker) or {}
+        close = row.get('close')
+        sma = row.get('sma200')
+        below = bool(row.get('below'))
+        signal_rows.append({
+            'ETF': ticker,
+            'Month-end close': f'{close:.2f}' if isinstance(close, (int, float)) and pd.notna(close) else '—',
+            'SMA200': f'{sma:.2f}' if isinstance(sma, (int, float)) and pd.notna(sma) else '—',
+            'Status': 'Below SMA200 — half weight' if below else 'Above SMA200 — full weight',
+            'Target': f"{float(row.get('target_weight', cdn_weights.get(ticker, 0))):.1%}",
+        })
+
     if cdn_weights:
         labels = list(cdn_weights.keys())
         vals   = [cdn_weights[t] for t in labels]
@@ -3487,14 +3483,12 @@ def build_cdn_portfolio_tab(data):
             margin=dict(l=10, r=10, t=30, b=10), height=260,
             legend=dict(font=dict(color='#c8c8d4', size=10), bgcolor='#1a1a2e'),
             font=dict(color='#c8c8d4'),
-            annotations=[dict(text=f'{ri}<br>{regime.upper()}', x=0.5, y=0.5,
-                              font_size=12, showarrow=False, font_color=rc)],
+            annotations=[dict(text='200MA<br>40/35/10/15', x=0.5, y=0.5,
+                              font_size=12, showarrow=False, font_color='#f5a623')],
         )
     else:
         donut_fig = go.Figure()
 
-    # ── Equity curve overlay: CDN vs US ───────────────────────────────
-    # CDN stays its own production book. The bold US line is the targeted fix.
     overlay_fig = go.Figure()
     if len(prod_eq):
         prod_dollars = prod_eq * 100000
@@ -3516,25 +3510,22 @@ def build_cdn_portfolio_tab(data):
         cdn_dollars = cdn_eq * 100000
         overlay_fig.add_trace(go.Scatter(
             x=cdn_dollars.index, y=cdn_dollars.values,
-            name='CDN Portfolio B (CAD — TSX production, no extra-month series)',
+            name='CDN Monthly 200MA 40/35/10/15 (CAD)',
             line=dict(color='#f5a623', width=2.5),
-            hovertemplate='%{x|%b %Y}: $%{y:,.0f} CAD<extra>CDN Portfolio B</extra>',
+            hovertemplate='%{x|%b %Y}: $%{y:,.0f} CAD<extra>CDN Monthly 200MA</extra>',
         ))
     if len(us_primary) and not cdn_eq.empty:
         start = cdn_eq.index[0]
         us_aligned = us_primary[us_primary.index >= start]
         if not us_aligned.empty:
             us_h2h = (us_aligned / us_aligned.iloc[0]) * 100000
-            h2h_name = 'US targeted fix (re-indexed to $100K at CDN start)'
             overlay_fig.add_trace(go.Scatter(
                 x=us_h2h.index, y=us_h2h.values,
-                name=h2h_name,
+                name='US targeted fix (re-indexed to $100K at CDN start)',
                 line=dict(color='#3498db', width=1.8, dash='dot'),
                 hovertemplate='%{x|%b %Y}: $%{y:,.0f} USD (CDN start)<extra>US head-to-head</extra>',
             ))
 
-    # The growth heading and the bold-line note live in the card above this
-    # figure. An in-plot title shares the top band with the wrapping legend.
     overlay_fig.update_layout(
         paper_bgcolor='#1a1a2e', plot_bgcolor='#1a1a2e',
         **_multi_series_chrome(None, height=500, bottom=156, top=28, left=72),
@@ -3545,9 +3536,6 @@ def build_cdn_portfolio_tab(data):
         hovermode='x unified',
     )
 
-    # ── Monthly return heatmap: Strategy | TSX60 | S&P500
-    # The displayed CDN curve is the reference. A stored monthly file is the
-    # fallback only when that curve is missing.
     cdn_heat_monthly = cdn_mr
     cdn_curve = _as_series(cdn_eq)
     if len(cdn_curve):
@@ -3574,199 +3562,60 @@ def build_cdn_portfolio_tab(data):
     else:
         cdn_heat_note = 'Monthly returns of the CDN equity curve. '
 
-    # ── All-regime weights table ───────────────────────────────────────
-    regime_rows = []
-    if cdn_all_w:
-        regimes_order = ['goldilocks', 'reflation', 'stagflation', 'deflation']
-        for r in regimes_order:
-            rw = cdn_all_w.get(r, {})
-            row = {'Regime': r.capitalize()}
-            for t in sorted(list(cdn_weights.keys())):
-                row[t] = f'{rw.get(t, 0):.0%}'
-            regime_rows.append(row)
-    regime_cols = [{'name': 'Regime', 'id': 'Regime'}] + \
-                  [{'name': t, 'id': t} for t in sorted(cdn_weights.keys())]
+    cdn_recent_changes = list(data.get('cdn_regime_changes', []) or [])
+    month_end = cdn_live.get('month_end') or '—'
+    as_of = cdn_live.get('as_of') or cdn_meta.get('as_of') or '—'
 
-    # ── Canadian Rebalancing History ──────────────────────────────────
-    cdn_changes = data.get('cdn_regime_changes', [])
-    if not cdn_changes and not data.get('regime_history', pd.DataFrame()).empty:
-        _rh = data.get('regime_history', pd.DataFrame())
-        _rh_c = _rh[_rh['date'] >= '2012-11-01'].copy()
-        _prev_r = None
-        for _, _row in _rh_c.iterrows():
-            _r = _row['regime']
-            _d = _row['date']
-            if _prev_r is not None and _r != _prev_r:
-                _old_w = cdn_all_w.get(_prev_r, {})
-                _new_w = cdn_all_w.get(_r, {})
-                _diffs = []
-                for _t in sorted(cdn_weights.keys()):
-                    _delta = _new_w.get(_t, 0) - _old_w.get(_t, 0)
-                    if abs(_delta) > 0.01:
-                        _diffs.append(f"{_t}: {_delta:+.0%}")
-                _g_desc = 'rising' if _r in ['goldilocks','reflation'] else 'slowing'
-                _i_desc = 'rising' if _r in ['reflation','stagflation'] else 'cooling'
-                cdn_changes.append({
-                    'date': _d.strftime('%Y-%m') if hasattr(_d, 'strftime') else str(_d)[:7],
-                    'from_regime': _prev_r.capitalize(),
-                    'to_regime': _r.capitalize(),
-                    'reason': f"Growth {_g_desc}, Inflation {_i_desc}",
-                    'key_changes': ' | '.join(_diffs) if _diffs else 'Allocation shift'
-                })
-            _prev_r = _r
-
-    cdn_recent_changes = list(reversed(cdn_changes[-20:] if cdn_changes else []))
-
-    # ── Build layout ───────────────────────────────────────────────────
     return html.Div([
-        # Header bar
         html.Div([
-            html.H5(f'🍁 Canadian ETF Portfolio — {regime.upper()} Regime',
-                    style={'color': rc, 'marginBottom': '2px', 'fontWeight': '700'}),
-            html.Div(f'6-ETF TSX universe · CAD · Winner: {ab_winner} · '
+            html.H5('🍁 Canadian ETF Portfolio — Monthly 200MA 40/35/10/15',
+                    style={'color': '#f5a623', 'marginBottom': '2px', 'fontWeight': '700'}),
+            html.Div(f'{cdn_version} · CAD · XIU.TO 40% / VFV.TO 35% / CGL-C.TO 10% / CBIL.TO 15% · '
                      f'CAGR {metrics.get("CAGR","—")} | MaxDD {metrics.get("MaxDD","—")} | '
-                     f'Sharpe {metrics.get("Sharpe","—")} | Vol {metrics.get("Volatility","—")}',
+                     f'Sharpe {metrics.get("Sharpe","—")} | Vol {metrics.get("Volatility","—")} | '
+                     f'Turnover {metrics.get("Turnover","—")}',
                      style={'color': '#6c757d', 'fontSize': '11px', 'marginBottom': '4px'}),
-            html.Div('CDN cards are the targeted TSX production book (CPI+1 / GDP+4, VFV.TO lagged one month). '
-                     'Path A, path C, and the extra month are auditor comparisons, not this curve. '
-                     'The US comparison follows the Backtest tab default (targeted fix). '
-                     'The old month-end look-ahead path is the dotted US curve when that run is loaded.',
+            html.Div('CDN cards, the equity curve, and the monthly heatmap are one series. '
+                     'The sample starts on 2012-11-08, VFV.TO’s first close, with no earlier padding. '
+                     'XIU.TO and VFV.TO are evaluated against their 200-day SMA at the last TSX session of the month. '
+                     'A close below that average cuts the leg in half and moves the freed weight to cash. '
+                     'CGL-C.TO is not trend-filtered. The decision is taken at month-end close t and executed at close t+1. '
+                     'Live cash is CBIL.TO. Historical cash is CMR.TO through CBIL.TO’s first close on 2023-04-14, then CBIL.TO. '
+                     'The US comparison follows the Backtest tab default (targeted fix).',
                      style={'color': '#b55fe6', 'fontSize': '11px', 'marginBottom': '10px'}),
         ], style=CS),
 
-        # ── Canadian vs US Macro Regime Definition Section ──
         html.Div([
-            html.Div([
-                html.H6('🇨🇦 Canadian vs 🇺🇸 US Economic Regime Definitions & Macro Signals',
-                        style={'color': '#f5a623', 'fontWeight': '700', 'marginBottom': '6px'}),
-                html.P('While Canadian equity is interconnected with the US, economic regimes can diverge due to Bank of Canada rate cycles, commodity & energy dependence, and housing/consumer debt dynamics. When US and Canadian regimes decouple, portfolio allocation shifts accordingly.',
-                       style={'color': '#8888a0', 'fontSize': '12px', 'marginBottom': '12px'}),
-            ]),
-            dbc.Row([
-                dbc.Col(html.Div([
-                    html.Div('🇨🇦 Canadian Regime Indicators (Live / Model)', style={'color': '#00d97e', 'fontWeight': '700', 'fontSize': '12px', 'marginBottom': '8px'}),
-                    html.Div([
-                        html.Span('Primary Equity Benchmark: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('S&P/TSX 60 (XIU.TO) / Composite (^GSPTSE)', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ], style={'marginBottom': '4px'}),
-                    html.Div([
-                        html.Span('Monetary Authority & Policy: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('Bank of Canada (BoC Overnight Target Rate)', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ], style={'marginBottom': '4px'}),
-                    html.Div([
-                        html.Span('Inflation & Core Basket: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('StatCan CPI YoY + Trimmed-Mean / Median CPI', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ], style={'marginBottom': '4px'}),
-                    html.Div([
-                        html.Span('Sovereign Yield Curve: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('GoC 10Y minus 2Y Benchmark Spread', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ], style={'marginBottom': '4px'}),
-                    html.Div([
-                        html.Span('Currency & Commodity Tailwinds: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('USD/CAD Exchange Drift + WTI Oil / Gold Spot', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ]),
-                ], style={'backgroundColor': '#16213e', 'padding': '12px', 'borderRadius': '6px', 'border': '1px solid #2d2d44'}), md=6),
-
-                dbc.Col(html.Div([
-                    html.Div('🇺🇸 US Macro Regime Drivers (Reference Benchmark)', style={'color': '#3498db', 'fontWeight': '700', 'fontSize': '12px', 'marginBottom': '8px'}),
-                    html.Div([
-                        html.Span('Primary Equity Benchmark: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('S&P 500 (SPY) / Nasdaq 100 (QQQ)', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ], style={'marginBottom': '4px'}),
-                    html.Div([
-                        html.Span('Monetary Authority & Policy: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('Federal Reserve (Fed Funds Rate & Balance Sheet)', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ], style={'marginBottom': '4px'}),
-                    html.Div([
-                        html.Span('Inflation & Core Basket: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('US BLS CPI YoY + Core PCE Deflator', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ], style={'marginBottom': '4px'}),
-                    html.Div([
-                        html.Span('Sovereign Yield Curve: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span('US Treasury 10Y minus 2Y (FRED T10Y2Y)', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ], style={'marginBottom': '4px'}),
-                    html.Div([
-                        html.Span('Volatility / Tail Risk Gate: ', style={'color': '#8888a0', 'fontSize': '11px'}),
-                        html.Span(f'CBOE VIX Index (VIX > {_CDN_VIX:.0f} forces deflation)', style={'color': '#c8c8d4', 'fontWeight': '600', 'fontSize': '11px'}),
-                    ]),
-                ], style={'backgroundColor': '#16213e', 'padding': '12px', 'borderRadius': '6px', 'border': '1px solid #2d2d44'}), md=6),
-            ], className='mb-2'),
-
-            # Goldman Sachs Bull/Bear Market Indicator (GSBLBR) Cross-Check for Canadian Equity
-            render_gsblbr_panel(data, title_prefix="🇨🇦 & 🇺🇸 Cross-Check:"),
-
-
-            # 4-Regime Taxonomy Table for Canada
-            html.Div([
-                html.H6('🇨🇦 Canadian 4-Regime Behavioral Rules & Asset Reactions',
-                        style={'color': '#c8c8d4', 'fontSize': '12px', 'fontWeight': '600', 'marginTop': '8px', 'marginBottom': '6px'}),
-                dash_table.DataTable(
-                    columns=[
-                        {'name': 'Regime', 'id': 'Regime'},
-                        {'name': 'Canada Macro Condition', 'id': 'Condition'},
-                        {'name': 'Canadian Asset Winner', 'id': 'Winner'},
-                        {'name': 'Canadian Asset Loser', 'id': 'Loser'},
-                        {'name': 'Portfolio B Stance', 'id': 'Stance'},
-                    ],
-                    data=[
-                        {
-                            'Regime': '☀️ Goldilocks',
-                            'Condition': 'BoC neutral/easing, TSX earnings expansion, CPI <= 3.0%',
-                            'Winner': 'ZQQ.TO (Nasdaq Tech), VFV.TO (S&P 500), ZEB.TO (Banks)',
-                            'Loser': 'XBB.TO (Govt Bonds drag)',
-                            'Stance': 'Max Equity Growth (35% ZQQ, 25% VFV, 20% ZEB = 80% Equity)',
-                        },
-                        {
-                            'Regime': '🔥 Reflation',
-                            'Condition': 'Rising resource demand, BoC rate hikes, Oil/Materials rally, CPI > 3%',
-                            'Winner': 'XGD.TO (Gold Miners), CGL-C.TO (Gold), TSX Energy/Financials',
-                            'Loser': 'Long Duration Fixed Income',
-                            'Stance': 'Shift to Inflation Assets (40% Combined Gold + Miners, 15% Banks)',
-                        },
-                        {
-                            'Regime': '🌪️ Stagflation',
-                            'Condition': 'Household debt squeeze, sluggish TSX GDP, persistent core inflation',
-                            'Winner': 'CGL-C.TO (Physical Gold), XGD.TO (Gold Miners)',
-                            'Loser': 'High P/E Tech, Consumer Discretionary',
-                            'Stance': 'Crisis Real Asset Defense (35% Gold, 20% Miners, 20% Short Bonds)',
-                        },
-                        {
-                            'Regime': '❄️ Deflation / Recession',
-                            'Condition': f'Credit contraction, VIX > {_CDN_VIX:.0f} spike, aggressive BoC emergency cuts',
-                            'Winner': 'XBB.TO (Govt/Corporate Bonds), CGL-C.TO (Cash / Gold Hedge)',
-                            'Loser': 'Cyclical TSX Equities, Banks, Commodities',
-                            'Stance': 'Capital Preservation (50% XBB Bonds, 20% Gold, Equity cut to 15%)',
-                        },
-                    ],
-                    style_header=_hdr,
-                    style_cell={**_cell, 'fontSize': '11px'},
-                    style_cell_conditional=[
-                        {'if': {'column_id': 'Regime'}, 'fontWeight': '700', 'width': '120px'},
-                        {'if': {'column_id': 'Stance'}, 'color': '#00d97e', 'fontWeight': '600'},
-                    ],
-                    style_data_conditional=[
-                        {'if': {'row_index': 'odd'}, 'backgroundColor': '#16213e'},
-                        {'if': {'filter_query': f'{{Regime}} contains "{regime.capitalize()}"'}, 'backgroundColor': '#1e3a2e'},
-                    ],
-                ),
-            ], style={'marginTop': '8px'}),
-            _source_line('Regime divergence logic: enables Canadian portfolio to operate independently of US macro cycles when local indicators diverge.'),
+            html.H6('Monthly 200-day SMA status',
+                    style={'color': '#f5a623', 'fontWeight': '700', 'marginBottom': '6px'}),
+            html.Div(f'Signal month-end {month_end}. Prices as of {as_of}. '
+                     'The live target uses the last completed month-end. Execution is the next TSX session.',
+                     style={'color': '#8888a0', 'fontSize': '12px', 'marginBottom': '8px'}),
+            dash_table.DataTable(
+                columns=[{'name': c, 'id': c} for c in ['ETF', 'Month-end close', 'SMA200', 'Status', 'Target']],
+                data=signal_rows,
+                style_header=_hdr,
+                style_cell={**_cell},
+                style_data_conditional=[
+                    {'if': {'row_index': 'odd'}, 'backgroundColor': '#16213e'},
+                    {'if': {'filter_query': '{Status} contains "Below"'}, 'color': '#e74c3c', 'fontWeight': '700'},
+                    {'if': {'filter_query': '{Status} contains "Above"'}, 'color': '#00d97e', 'fontWeight': '700'},
+                ],
+            ),
         ], style={**CS, 'marginBottom': '16px'}),
 
-        # Metric cards
         dbc.Row([
             dbc.Col(mc('CAGR (CDN)',  metrics.get('CAGR', '—'),  cdn_card, '#00d97e', '📈'), md=2),
             dbc.Col(mc('Max DD',      metrics.get('MaxDD','—'),   'Daily peak-to-trough', '#e74c3c', '📉'), md=2),
-            dbc.Col(mc('Sharpe',      metrics.get('Sharpe','—'),  'Risk-adjusted return', '#3498db', '⚡'), md=2),
+            dbc.Col(mc('Sharpe',      metrics.get('Sharpe','—'),  'Mean excess, rf 2.5%', '#3498db', '⚡'), md=2),
             dbc.Col(mc('Volatility',  metrics.get('Volatility','—'), 'Annual std dev', '#9b59b6', '〰️'), md=2),
-            dbc.Col(mc('Win Rate',    metrics.get('WinRate','—'), 'Share of up days (daily)', '#f5a623', '🎯'), md=2),
             dbc.Col(mc('Total Return',metrics.get('TotalReturn','—'),'Full period', '#1abc9c', '💰'), md=2),
+            dbc.Col(mc('Turnover',    metrics.get('Turnover','—'), 'Annualized one-way', '#f5a623', '🔁'), md=2),
         ], className='mb-3'),
 
-        # Row 1: Donut + Weights table
         dbc.Row([
             dbc.Col(html.Div([
-                html.H6(f'Current Allocation — {regime.upper()}',
+                html.H6('Current Allocation — Monthly 200MA',
                         style={'color': '#c8c8d4', 'marginBottom': '8px'}),
                 dcc.Graph(figure=donut_fig, config={'displayModeBar': False}),
             ], style=CS), md=4),
@@ -3783,7 +3632,6 @@ def build_cdn_portfolio_tab(data):
             ], style=CS), md=8),
         ], className='mb-3'),
 
-        # Row 2: Equity curve overlay (CDN vs US)
         html.Div([
             html.H6('CDN vs US Portfolio Growth ($100,000). US default matches the Backtest tab.',
                     style={'color': '#c8c8d4', 'marginBottom': '4px'}),
@@ -3792,23 +3640,21 @@ def build_cdn_portfolio_tab(data):
             dcc.Graph(figure=overlay_fig, config={'displayModeBar': False}),
         ], style={**CS, 'marginBottom': '16px'}),
 
-        # Row 2b: Drawdown Analysis (Same as US Portfolio)
         html.Div([
             html.H6('Drawdown Analysis — Canadian Portfolio',
                     style={'color': '#c8c8d4', 'marginBottom': '8px'}),
             dcc.Graph(figure=make_drawdown(cdn_eq), config={'displayModeBar': False}),
-            _source_line('Peak-to-trough drawdown series for Portfolio B (CAD). Calculated from daily NAV.'),
+            _source_line('Peak-to-trough drawdown series for the CDN Monthly 200MA book (CAD). Calculated from daily NAV.'),
         ], style={**CS, 'marginBottom': '16px'}),
 
-        # Row 3: Side-by-side comparison table
         html.Div([
             html.H6('Side-by-Side Comparison: CDN (CAD) vs US (USD)',
                     style={'color': '#c8c8d4', 'marginBottom': '4px'}),
             html.Div(
                 (f'US column is the targeted fix ({us_span_lbl}): CPI+1 / GDP+4 with no month-end look-ahead. '
-                 f'CDN has no parallel timing series, so the CDN column stays the TSX production book over {cdn_span}')
+                 f'CDN column is the monthly 200MA book over {cdn_span}')
                 + (f' ({cdn_years:.1f} years)' if cdn_years else '')
-                + '. ZQQ.TO is CAD-hedged Nasdaq-100; VFV.TO is unhedged S&P 500 (USD/CAD moves VFV, not ZQQ).',
+                + '. VFV.TO is unhedged S&P 500, so USD/CAD is in that sleeve.',
                 style={'color': '#8888a0', 'fontSize': '11px', 'marginBottom': '10px'}),
             dash_table.DataTable(
                 columns=[{'name': c, 'id': c} for c in ['Metric', 'CDN Portfolio (CAD)', us_col]],
@@ -3820,8 +3666,9 @@ def build_cdn_portfolio_tab(data):
                     {'Metric': 'Calmar Ratio', 'CDN Portfolio (CAD)': metrics.get('Calmar','—'),     us_col: us_calmar},
                     {'Metric': 'Win Rate',     'CDN Portfolio (CAD)': metrics.get('WinRate','—'),    us_col: us_winrate},
                     {'Metric': 'Total Return', 'CDN Portfolio (CAD)': metrics.get('TotalReturn','—'), us_col: us_total},
+                    {'Metric': 'Turnover',     'CDN Portfolio (CAD)': metrics.get('Turnover','—'),   us_col: '—'},
                     {'Metric': 'Currency',     'CDN Portfolio (CAD)': 'CAD',                         us_col: 'USD'},
-                    {'Metric': 'Universe',     'CDN Portfolio (CAD)': '6 TSX ETFs',                  us_col: '7 US ETFs'},
+                    {'Metric': 'Universe',     'CDN Portfolio (CAD)': 'XIU / VFV / CGL-C / CBIL',    us_col: '7 US ETFs'},
                 ],
                 style_header=_hdr,
                 style_cell={**_cell, 'textAlign': 'center'},
@@ -3834,23 +3681,6 @@ def build_cdn_portfolio_tab(data):
             ),
         ], style={**CS, 'marginBottom': '16px'}),
 
-        # Row 4: All-regime weights
-        html.Div([
-            html.H6('Regime Weights — All 4 Regimes',
-                    style={'color': '#c8c8d4', 'marginBottom': '8px'}),
-            dash_table.DataTable(
-                columns=regime_cols, data=regime_rows,
-                style_header=_hdr,
-                style_cell={**_cell, 'textAlign': 'center', 'fontSize': '11px'},
-                style_cell_conditional=[{'if': {'column_id': 'Regime'}, 'textAlign': 'left', 'fontWeight': '600'}],
-                style_data_conditional=[
-                    {'if': {'row_index': 'odd'}, 'backgroundColor': '#16213e'},
-                    {'if': {'filter_query': f'{{Regime}} = "{regime.capitalize()}"'}, 'backgroundColor': '#1e3a2e'},
-                ],
-            ),
-        ], style={**CS, 'marginBottom': '16px'}),
-
-        # Row 5: Monthly return heatmap with Heat Colors (Same as US Portfolio)
         html.Div([
             html.H6('Monthly Returns Heatmap (%) — Strategy vs TSX60 | S&P500',
                     style={'color': '#c8c8d4', 'marginBottom': '8px'}),
@@ -3861,50 +3691,34 @@ def build_cdn_portfolio_tab(data):
             ),
         ], style={**CS, 'marginBottom': '16px'}),
 
-        # Row 6: Rebalancing History Log (Same as US Portfolio)
         html.Div([
             html.H5('📋 Rebalancing History Log (Canadian Portfolio)', style={'color': '#00d97e', 'marginBottom': '6px', 'fontWeight': '700'}),
             html.Div([
-                html.Span('Full Canadian audit trail. ', style={'color': '#6c757d', 'fontSize': '12px'}),
-                html.Span('Every regime shift is logged with date, macro reasoning, and exact Canadian weight changes. ',
+                html.Span('Month-end 200MA decisions and the next-session rebalance. ', style={'color': '#6c757d', 'fontSize': '12px'}),
+                html.Span('Each row is one T+1 execution back to the target weights. ',
                           style={'color': '#c8c8d4', 'fontSize': '12px'}),
-                html.Span('Rules-based and transparent.', style={'color': '#f5a623', 'fontSize': '12px', 'fontWeight': '600'}),
             ], style={'marginBottom': '12px'}),
             dash_table.DataTable(
                 columns=[
-                    {'name': '📅 Date', 'id': 'date'},
-                    {'name': '⬅️ From Regime', 'id': 'from_regime'},
-                    {'name': '➡️ To Regime', 'id': 'to_regime'},
-                    {'name': '🧠 Macro Reasoning', 'id': 'reason'},
-                    {'name': '📊 Key Position Changes (Top 5)', 'id': 'key_changes'},
+                    {'name': 'Execution', 'id': 'date'},
+                    {'name': 'Decision', 'id': 'from_regime'},
+                    {'name': 'Action', 'id': 'to_regime'},
+                    {'name': 'Rule', 'id': 'reason'},
+                    {'name': 'Weight changes', 'id': 'key_changes'},
                 ],
                 data=cdn_recent_changes, sort_action='native', page_size=15,
                 style_header={'backgroundColor': '#16213e', 'color': '#c8c8d4', 'fontWeight': '600',
                               'border': '1px solid #2d2d44', 'fontFamily': 'Inter', 'fontSize': '11px'},
                 style_cell={'backgroundColor': '#1a1a2e', 'color': '#c8c8d4', 'border': '1px solid #2d2d44',
                             'fontFamily': 'Inter', 'fontSize': '11px', 'padding': '8px', 'textAlign': 'left'},
-                style_cell_conditional=[
-                    {'if': {'column_id': 'date'}, 'width': '80px', 'textAlign': 'center'},
-                    {'if': {'column_id': 'from_regime'}, 'width': '100px', 'textAlign': 'center'},
-                    {'if': {'column_id': 'to_regime'}, 'width': '100px', 'textAlign': 'center'},
-                    {'if': {'column_id': 'key_changes'}, 'minWidth': '250px'},
-                ],
-                style_data_conditional=[
-                    {'if': {'row_index': 'odd'}, 'backgroundColor': '#16213e'},
-                    {'if': {'filter_query': '{to_regime} eq "Goldilocks"'}, 'backgroundColor': '#0d2818'},
-                    {'if': {'filter_query': '{to_regime} eq "Deflation"'}, 'backgroundColor': '#0d1828'},
-                    {'if': {'filter_query': '{to_regime} eq "Stagflation"'}, 'backgroundColor': '#280d0d'},
-                ],
             ),
-            _source_line('Source: regime-change audit trail from Canadian backtest engine and historical macro signals.'),
+            _source_line('Source: cdn_rebalances.csv from the monthly 200MA engine.'),
         ], style={**CS, 'marginBottom': '16px', 'border': '1px solid #00d97e'}),
 
-        # Footer note
         _source_line(
-            f'CDN portfolio: 6 TSX ETFs (Portfolio B). Prices in CAD. '
-            f'ZQQ.TO is BMO Nasdaq-100 hedged to CAD; this book does not hold unhedged ZNQ.TO. '
-            f'VFV.TO is unhedged S&P 500, so USD/CAD is in VFV and not in ZQQ. '
-            f'Sample {cdn_span}. Not investment advice.'
+            f'CDN portfolio: Monthly 200MA 40/35/10/15. Prices in CAD. '
+            f'XIU.TO and VFV.TO use a 200-day SMA; CGL-C.TO stays at 10%. '
+            f'Live cash is CBIL.TO. Sample {cdn_span}. Not investment advice.'
         ),
     ], style={'padding': '0 4px'})
 
