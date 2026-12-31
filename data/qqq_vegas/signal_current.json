@@ -2,9 +2,9 @@
   "strategy_id": "qqq_vegas_rv20_q80",
   "backtest_tag": "v9_rv20_q80",
   "signal_name": "Vegas Tunnel ∧ RV20≤expanding Q80 (v5)",
-  "as_of": "2026-12-29",
-  "signal_date": "2026-12-29",
-  "exec_date": "2026-12-29",
+  "as_of": "2026-12-30",
+  "signal_date": "2026-12-30",
+  "exec_date": "2026-12-30",
   "state": "CASH",
   "weights": {
     "QQQ": 0.0,
@@ -19,14 +19,14 @@
   "current_pos": 0,
   "vegas": 0,
   "rv_ok": 1,
-  "rv20": 0.276691,
-  "rv20_q80": 0.313861,
-  "mom189": 0.234973,
-  "qqq_close": 40.0061,
-  "sma150": 40.9799,
-  "vegas_low": 39.6728,
+  "rv20": 0.272351,
+  "rv20_q80": 0.313825,
+  "mom189": 0.185522,
+  "qqq_close": 39.7043,
+  "sma150": 40.9625,
+  "vegas_low": 39.6732,
   "next_action": "HOLD",
-  "reason": "Mom189=OK (0.2350); Close>SMA150=OFF; Close>=VegasLow=OK; RV20<=Q80=OK (rv20=0.2767, q80=0.3139) → CASH",
+  "reason": "Mom189=OK (0.1855); Close>SMA150=OFF; Close>=VegasLow=OK; RV20<=Q80=OK (rv20=0.2724, q80=0.3138) → CASH",
   "last_rebalance": {
     "date": "2026-11-02",
     "action": "EXIT",
@@ -36,7 +36,7 @@
   "filter_version": "v5_rv20_q80",
   "metrics": {
     "full": {
-      "cagr": 0.146446,
+      "cagr": 0.14644,
       "max_dd": -0.278079,
       "sharpe": 0.8277,
       "cagr_pct": 14.64,
@@ -44,24 +44,24 @@
       "max_dd_date": "2005-10-28",
       "calmar": 0.5266,
       "start": "1999-01-05",
-      "end": "2026-12-29"
+      "end": "2026-12-30"
     },
     "oos": {
-      "cagr": 0.172654,
+      "cagr": 0.172612,
       "max_dd": -0.174044,
-      "sharpe": 0.9074,
-      "cagr_pct": 17.27,
+      "sharpe": 0.9073,
+      "cagr_pct": 17.26,
       "max_dd_pct": -17.4,
       "max_dd_date": "2024-09-09",
-      "calmar": 0.992,
+      "calmar": 0.9918,
       "start": "2021-01-04",
-      "end": "2026-12-29"
+      "end": "2026-12-30"
     },
     "p2010_2026": {
       "cagr_pct": 17.17,
       "max_dd_pct": -25.82,
       "sharpe": 0.9331,
-      "calmar": 0.6652
+      "calmar": 0.6651
     }
   },
   "disclaimer": "Backtest only. Not investment advice. Not live trading."
