@@ -1,6 +1,6 @@
 {
   "source": "yfinance",
-  "fetched_at": "2027-01-01T03:25:36Z",
+  "fetched_at": "2027-01-02T03:00:31Z",
   "as_of": "2026-12-31",
   "note": "Adjusted close curve from Yahoo Finance. Card price is the last trade when Yahoo publishes one. PE is trailingPE, else forwardPE; null means Yahoo did not publish a PE. Not an input to the v9 Vegas signal.",
   "tickers": {
